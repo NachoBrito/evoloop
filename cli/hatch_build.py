@@ -41,6 +41,14 @@ def _iter_skill_files(skills_root: Path) -> Iterator[tuple[Path, str]]:
             yield path, path.relative_to(skills_root).as_posix()
 
 
+def _find_license_file(project_root: Path) -> Path | None:
+    for candidate in (project_root / "LICENSE", project_root.parent / "LICENSE"):
+        resolved = candidate.resolve()
+        if resolved.is_file():
+            return resolved
+    return None
+
+
 class CustomBuildHook(BuildHookInterface):
     """Bundle Evoloop skills from the repository root without duplicating them in Git."""
 
@@ -48,7 +56,8 @@ class CustomBuildHook(BuildHookInterface):
         if self.target_name == "wheel" and version == "editable":
             return
 
-        skills_root = _find_skills_source(Path(self.root))
+        project_root = Path(self.root)
+        skills_root = _find_skills_source(project_root)
         if self.target_name == "sdist":
             target_prefix = "_bundled_skills"
         elif self.target_name == "wheel":
@@ -64,3 +73,12 @@ class CustomBuildHook(BuildHookInterface):
 
         if count == 0:
             raise RuntimeError(f"No skills with SKILL.md found under {skills_root}.")
+
+        license_file = _find_license_file(project_root)
+        if license_file is not None:
+            if self.target_name == "sdist":
+                force_include[str(license_file)] = "LICENSE"
+            elif self.target_name == "wheel" and not (project_root / "LICENSE").is_file():
+                build_data.setdefault("extra_metadata", {})[str(license_file)] = (
+                    "licenses/LICENSE"
+                )

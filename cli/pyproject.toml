@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.25.0"]
+requires = ["hatchling>=1.27.0"]
 build-backend = "hatchling.build"
 
 [project]
@@ -7,8 +7,29 @@ name = "evoloop-cli"
 dynamic = ["version"]
 description = "Minimalistic CLI to install and update Evoloop skills in .agents/skills."
 readme = "README.md"
+license = "Apache-2.0"
 requires-python = ">=3.11"
+authors = [
+  { name = "Nacho Brito" },
+]
+keywords = ["evoloop", "ai-agents", "evaluation", "skills", "cli"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Software Development :: Quality Assurance",
+  "Topic :: Software Development :: Testing",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/NachoBrito/evoloop"
+Repository = "https://github.com/NachoBrito/evoloop"
+Issues = "https://github.com/NachoBrito/evoloop/issues"
 
 [project.scripts]
 evoloop = "evoloop_cli.cli:main"
