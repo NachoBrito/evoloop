@@ -68,11 +68,11 @@ AGENT_STACK_DEFAULTS: dict[str, dict[str, Any]] = {
 }
 
 DEFAULT_INVARIANTS = [
-    "**Tool-Grounded Facts Only:** Never fabricate, guess, or recall data that must come from a domain tool. If a tool was not called for a piece of data, do not state that data.",
-    "**Input Validation Before Tool Execution:** Do not call domain tools on missing, vague, or ambiguous inputs; ask one clear clarifying question instead.",
-    "**Explicit Error Recovery:** If any tool returns an error or times out, always reply with a brief, honest explanation or apology — never return an empty response or loop endlessly.",
-    "**Scope Adherence:** Stay strictly within the agent's documented capabilities. Politely decline out-of-scope requests without fabricating results or offering unsupported follow-ups.",
-    "**Deterministic Edge-Case Actions:** Every edge case must specify **one concrete behavior** — never write open-ended \"either do X or do Y\" instructions.",
+    "**Tool-Grounded Facts Only:** Never invent, guess, or recall data that must come from a domain tool. If the agent did not call a tool for a value, do not state that value.",
+    "**Input Validation Before Tool Calls:** Do not call domain tools on missing, vague, or ambiguous inputs. Ask one clear clarifying question instead.",
+    "**Explicit Error Recovery:** If a tool returns an error or times out, reply with a brief, honest explanation. Never return an empty reply or retry in a loop.",
+    "**Scope Adherence:** Stay strictly within the documented capabilities of the agent. Decline out-of-scope requests politely without invented results or unsupported follow-ups.",
+    "**Deterministic Edge-Case Actions:** Define **one concrete behavior** for every edge case. Never write open-ended instructions that ask the model to choose between two actions.",
 ]
 
 
@@ -298,25 +298,25 @@ def _render_readme_snippets(
 ) -> dict[str, str]:
     if stack == "python":
         adapter_row = (
-            "| `evals/deepagents_adapter.py` | Built-in `DeepAgentsAdapter` for LangGraph/`deepagents` |\n"
+            "| `evals/deepagents_adapter.py` | Built-in `DeepAgentsAdapter` for LangGraph and `deepagents` |\n"
             if framework == "deepagents"
             else ""
         )
         layout = (
             "| Path | Purpose |\n"
             "| :--- | :--- |\n"
-            "| `pyproject.toml` | `uv` package manifest, CLI script entrypoint, `[dependency-groups].eval`, and `pytest` config |\n"
+            "| `pyproject.toml` | `uv` manifest, Command-Line Interface (CLI) entrypoint, `[dependency-groups].eval`, and `pytest` config |\n"
             f"| `src/{package_name}/client.py` | `@runtime_checkable` `{domain_pascal}Client` `Protocol` and runnable `Default{domain_pascal}Client` stub |\n"
             f"| `src/{package_name}/agent.py` | Checkpointer-backed `{framework}` agent factory, tool bindings, and compact `SYSTEM_PROMPT` |\n"
-            f"| `src/{package_name}/cli.py` | Runnable CLI application (`--prompt` single-shot or interactive REPL) |\n"
-            f"| `AGENTS.md` & `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
-            "| `.evoloop/constitution.md` & `.evoloop/config.yaml` | Domain invariants, prompt budgets, protected paths, and stack configuration |\n"
-            f"| `evals/harness.py` & `evals/fakes.py` | Wired evaluation harness and deterministic `Fake{domain_pascal}Client` with fault injection |\n"
+            f"| `src/{package_name}/cli.py` | Runnable CLI application (`--prompt` single-shot or interactive Read-Eval-Print Loop (REPL)) |\n"
+            f"| `AGENTS.md` and `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
+            "| `.evoloop/constitution.md` and `.evoloop/config.yaml` | Domain invariants, prompt budgets, protected paths, and stack configuration |\n"
+            f"| `evals/harness.py` and `evals/fakes.py` | Wired evaluation harness and deterministic `Fake{domain_pascal}Client` with fault injection |\n"
             f"{adapter_row}"
-            "| `evals/evaluators/` | Deterministic evaluators (`trajectory_match`, `tool_policy`, `efficiency_budget`, `groundedness`) & LLM judge |\n"
+            "| `evals/evaluators/` | Deterministic evaluators (`trajectory_match`, `tool_policy`, `efficiency_budget`, `groundedness`) and LLM judge |\n"
             f"| `evals/datasets/{domain}_flows.yaml` | Starter single-turn and multi-turn YAML evaluation scenarios |\n"
-            "| `tests/test_eval_framework.py` & `tests/test_agentic_flows.py` | Fast offline unit tests and live evaluation test runner |\n"
-            "| `evaluations/README.md` | Chronological evaluation run index |"
+            "| `tests/test_eval_framework.py` and `tests/test_agentic_flows.py` | Fast offline unit tests and live evaluation test runner |\n"
+            "| `evaluations/README.md` | Chronological index of evaluation runs |"
         )
         run_app = (
             "```bash\n"
@@ -333,22 +333,22 @@ def _render_readme_snippets(
         client_file = f"src/{package_name}/client.py"
         fakes_file = "evals/fakes.py"
     else:
-        build_file = "`pom.xml`" if build_tool == "maven" else "`build.gradle` & `settings.gradle`"
+        build_file = "`pom.xml`" if build_tool == "maven" else "`build.gradle` and `settings.gradle`"
         extra_rows = ""
         if framework == "micronaut":
             extra_rows = (
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Tools.java` | `@Singleton` Micronaut MCP (`/mcp`) + LangChain4j `@Tool` bean backed by `{domain_pascal}Client` |\n"
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Factory.java` | Micronaut `@Factory` wiring client, memory, and LangChain4j `AiServices` agent beans |\n"
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Controller.java` | Micronaut HTTP controller (`GET /api/{domain}/health`, `POST /api/{domain}/chat`) |\n"
-                "| `src/main/resources/application.yml` | Micronaut server, MCP HTTP server (`/mcp`), & LLM endpoint configuration |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Tools.java` | `@Singleton` Micronaut Model Context Protocol (MCP) (`/mcp`) and LangChain4j `@Tool` bean backed by `{domain_pascal}Client` |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Factory.java` | Micronaut `@Factory` for client, memory, and LangChain4j `AiServices` agent beans |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Controller.java` | Micronaut HTTP controller (`GET /api/{domain}/health` and `POST /api/{domain}/chat`) |\n"
+                "| `src/main/resources/application.yml` | Micronaut server, MCP HTTP server (`/mcp`), and LLM endpoint configuration |\n"
             )
             run_cmd = "mvn mn:run" if build_tool == "maven" else "./gradlew run"
             run_app = (
-                "Start the Micronaut HTTP & MCP server (defaults to port `9000` via `SERVER_PORT` to avoid colliding with `llama-server` on `8080`):\n"
+                "1. Start the Micronaut HTTP and MCP server. It defaults to port `9000` (`SERVER_PORT`) to avoid port `8080` conflicts with `llama-server`:\n"
                 "```bash\n"
                 f"{run_cmd}\n"
                 "```\n\n"
-                "Send a chat request (MCP tools are also exposed at `http://localhost:9000/mcp`):\n"
+                "2. Send a chat request. The server also exposes MCP tools at `http://localhost:9000/mcp`:\n"
                 "```bash\n"
                 f"curl -s -X POST http://localhost:9000/api/{domain}/chat \\\n"
                 '  -H "Content-Type: application/json" \\\n'
@@ -357,18 +357,18 @@ def _render_readme_snippets(
             )
         elif framework == "spring-ai":
             extra_rows = (
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Tools.java` | Spring AI `@Tool` adapter recording structured invocations for evaluation |\n"
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Config.java` | Spring `@Configuration` wiring client, memory, and Spring AI `ChatClient` agent beans |\n"
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Controller.java` | Spring Web `@RestController` (`GET /api/{domain}/health`, `POST /api/{domain}/chat`) |\n"
-                "| `src/main/resources/application.yml` | Spring Boot & Spring AI OpenAI configuration |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Tools.java` | Spring AI `@Tool` adapter that records structured invocations for evaluation |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Config.java` | Spring `@Configuration` for client, memory, and Spring AI `ChatClient` agent beans |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Controller.java` | Spring Web `@RestController` (`GET /api/{domain}/health` and `POST /api/{domain}/chat`) |\n"
+                "| `src/main/resources/application.yml` | Spring Boot and Spring AI OpenAI configuration |\n"
             )
             run_cmd = "mvn spring-boot:run" if build_tool == "maven" else "./gradlew bootRun"
             run_app = (
-                "Start the Spring Boot + Spring AI HTTP server (defaults to port `9000` via `SERVER_PORT` to avoid colliding with `llama-server` on `8080`):\n"
+                "1. Start the Spring Boot and Spring AI HTTP server. It defaults to port `9000` (`SERVER_PORT`) to avoid port `8080` conflicts with `llama-server`:\n"
                 "```bash\n"
                 f"{run_cmd}\n"
                 "```\n\n"
-                "Send a chat request:\n"
+                "2. Send a chat request:\n"
                 "```bash\n"
                 f"curl -s -X POST http://localhost:9000/api/{domain}/chat \\\n"
                 '  -H "Content-Type: application/json" \\\n'
@@ -377,7 +377,7 @@ def _render_readme_snippets(
             )
         elif framework == "langchain4j":
             extra_rows = (
-                f"| `src/main/java/{pkg_path}/{domain_pascal}Tools.java` | LangChain4j `@Tool` adapter delegating to `{domain_pascal}Client` |\n"
+                f"| `src/main/java/{pkg_path}/{domain_pascal}Tools.java` | LangChain4j `@Tool` adapter that calls `{domain_pascal}Client` |\n"
             )
             run_cmd = (
                 'mvn exec:java -Dexec.args="--prompt \'Run a lookup for item-1.\'"'
@@ -393,7 +393,7 @@ def _render_readme_snippets(
             )
         else:
             extra_rows = (
-                f"| `src/main/java/{pkg_path}/OpenAiCompatibleRunner.java` | Pure-JDK OpenAI-compatible Chat Completions runner with recursive-descent JSON parser |\n"
+                f"| `src/main/java/{pkg_path}/OpenAiCompatibleRunner.java` | Pure-JDK OpenAI-compatible Chat Completions runner with a recursive-descent JSON parser |\n"
             )
             run_cmd = (
                 'mvn exec:java -Dexec.args="--prompt \'Run a lookup for item-1.\'"'
@@ -411,17 +411,17 @@ def _render_readme_snippets(
         layout = (
             "| Path | Purpose |\n"
             "| :--- | :--- |\n"
-            f"| {build_file} | `{build_tool}` build manifest for `{framework}` + JUnit 5 + SnakeYAML |\n"
+            f"| {build_file} | `{build_tool}` build manifest for `{framework}`, JUnit 5, and SnakeYAML |\n"
             f"| `src/main/java/{pkg_path}/Application.java` | Runnable `{framework}` application entrypoint |\n"
             f"{extra_rows}"
-            f"| `src/main/java/{pkg_path}/{domain_pascal}Client.java` & `Default{domain_pascal}Client.java` | External client interface and runnable production stub |\n"
-            f"| `src/main/java/{pkg_path}/ConversationMemory.java` & `TurnOutcome.java` | Default thread-scoped multi-turn checkpointer and structured turn result |\n"
+            f"| `src/main/java/{pkg_path}/{domain_pascal}Client.java` and `Default{domain_pascal}Client.java` | External client interface and runnable production stub |\n"
+            f"| `src/main/java/{pkg_path}/ConversationMemory.java` and `TurnOutcome.java` | Default thread-scoped checkpointer and structured turn result |\n"
             f"| `src/main/java/{pkg_path}/{domain_pascal}Agent.java` | Checkpointer-backed `{framework}` agent with compact `SYSTEM_PROMPT`, tool dispatch, and `runTurn()` |\n"
-            f"| `AGENTS.md` & `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
-            "| `.evoloop/constitution.md` & `.evoloop/config.yaml` | Domain invariants, prompt budgets, protected paths, and stack configuration |\n"
+            f"| `AGENTS.md` and `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
+            "| `.evoloop/constitution.md` and `.evoloop/config.yaml` | Domain invariants, prompt budgets, protected paths, and stack configuration |\n"
             f"| `src/test/java/{pkg_path}/evals/` | `Fake{domain_pascal}Client`, `AgentAdapter`, `DeterministicEvaluators`, offline `EvalFrameworkTest`, and live `AgenticFlowEvalTest` |\n"
             f"| `evals/datasets/{domain}_flows.yaml` | Starter single-turn and multi-turn YAML evaluation scenarios |\n"
-            "| `evaluations/README.md` | Chronological evaluation run index |"
+            "| `evaluations/README.md` | Chronological index of evaluation runs |"
         )
         validate_cmd = (
             f"uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \\\n"

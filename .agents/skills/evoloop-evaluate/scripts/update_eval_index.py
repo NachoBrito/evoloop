@@ -14,11 +14,12 @@ from pathlib import Path
 
 TABLE_HEADER = """# Evaluation Reports
 
-Historical reports from live agentic flow evaluation runs (`tests/test_agentic_flows.py`), including metrics, root-cause analysis, progress comparisons, proposed improvement tasks, and raw pytest output.
+This table lists historical live evaluation runs.
+Each row links to the analysis, progress comparison, task list, and raw output.
 
 ## Reports
 
-| Timestamp | Git HEAD | Command / Mode | Result | Checks | Duration | Analysis | Progress | Tasks | Raw Output |
+| Timestamp | Git HEAD | Command or Mode | Result | Checks | Duration | Analysis | Progress | Tasks | Raw Output |
 | :--- | :---: | :--- | :---: | :---: | :---: | :--- | :--- | :--- | :--- |
 """
 

@@ -27,6 +27,13 @@ Supported built-in stacks and runnable frameworks:
 4. **Eager + progressive agent memory + project documentation:** Generates `README.md` (documenting all generated artifacts, setup, run commands, and eval commands), `AGENTS.md`, and `skills/<domain>/SKILL.md`.
 5. **Wired evaluation harness immediately ready:** Composes `evoloop-init/scripts/scaffold_evals.py` and wires the generated agent + deterministic fake client into both offline and live tests so offline tests pass on Day 1.
 
+## Writing Style Requirement
+
+Before generating or customizing any human-targeted document or code comment, read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitution/references/writing-guide.md) (`.agents/skills/evoloop-constitution/references/writing-guide.md`). Apply its Simplified Technical English rules to every generated or edited:
+- Documentation file (`README.md`, `.evoloop/constitution.md`, `AGENTS.md`, `skills/<domain>/SKILL.md`, `evaluations/README.md`)
+- YAML comment (`.evoloop/config.yaml`, `evals/datasets/<domain>_flows.yaml`, `application.yml`)
+- Code comment, Python docstring, and Java Javadoc across `src/`, `evals/`, and `tests/`
+
 ## Workflow
 
 ### Step 1: Gather Agent Specification Interactively
@@ -72,11 +79,12 @@ uv run .agents/skills/evoloop-new/scripts/scaffold_agent.py \
 
 *(Note: `scaffold_agent.py` refuses to overwrite a non-empty project directory unless `--allow-non-empty` is passed; existing `.agents/` and `.git/` folders are safely ignored so you can copy `.agents/skills/evoloop-*` into an empty folder first. Optional flags `--git-init` and `--verify` can also initialize Git and run the offline test gate directly.)*
 
-### Step 3: Tailor Domain Logic, Fixtures & Generated `README.md`
-Review and customize the generated files with the user's concrete domain details:
-- **`README.md`**: Verify the generated artifact inventory, prerequisites, environment variables, app run command, and test commands reflect any domain-specific customizations you add.
-- **`.evoloop/constitution.md`**, **`AGENTS.md`**, and **`skills/<domain>/SKILL.md`**: Add concrete domain invariants, tool-selection rules, input validation, error recovery, and response examples.
-- **Runtime client & agent** (`src/<pkg>/client.py` + `agent.py`, or `src/main/java/<pkg>/...`): Refine tool signatures/descriptions, implement real backend calls if requested, and keep `SYSTEM_PROMPT` within `budgets.max_system_prompt_words` (`<= 120` words).
+### Step 3: Refine the Constitution, Domain Logic & Generated `README.md`
+Review and customize the generated files with the user's concrete domain details (or run **`evoloop-constitution`** to refine `.evoloop/constitution.md` and `.evoloop/config.yaml` interactively before expanding scenarios):
+- **`.evoloop/constitution.md` & `.evoloop/config.yaml`**: Replace generic defaults with concrete, falsifiable domain invariants, prompt word budgets, and approval boundaries — every downstream skill (`evoloop-scenarios`, `evoloop-evaluate`, `evoloop-implement`, `evoloop-evolve`) relies on these rules to produce high-signal scenarios, clean prompts, and safe commits.
+- **`AGENTS.md` and `skills/<domain>/SKILL.md`**: Align concrete tool-selection rules, input validation, error recovery, and response examples with `.evoloop/constitution.md`.
+- **`README.md`**: Verify the generated artifact inventory, prerequisites, environment variables, app run command, and test commands reflect any domain-specific customizations you add, written according to `writing-guide.md`.
+- **Runtime client & agent** (`src/<pkg>/client.py` + `agent.py`, or `src/main/java/<pkg>/...`): Refine tool signatures/descriptions, implement real backend calls if requested, keep `SYSTEM_PROMPT` within `budgets.max_system_prompt_words` (`<= 120` words), and ensure all code comments, docstrings, and Javadocs follow `writing-guide.md`.
 - **Deterministic fakes** (`evals/fakes.py` or `Fake<Domain>Client.java`): Populate realistic deterministic test fixtures for each tool.
 
 ### Step 4: Initialize Git, Validate Scenarios & Verify Offline Gate
@@ -111,6 +119,7 @@ Run the standard Day-1 verification steps (or pass `--git-init --verify` to `sca
 
 ### Step 5: Hand Off to the Evaluation Loop
 Once the offline gate passes 100%, guide the user to:
-1. **`evoloop-scenarios`** — Expand `evals/datasets/<domain>_flows.yaml` across happy path, input validation, multi-turn, error recovery, edge cases, and scope adherence.
-2. **`evoloop-evaluate`** — Run the baseline live evaluation against an OpenAI-compatible LLM endpoint.
-3. **`evoloop-implement`** / **`evoloop-evolve`** — Iterate toward 100% pass rate with traceable commits and circuit-breaker safeguards.
+1. **`evoloop-constitution`** *(recommended if defaults were used)* — Refine `.evoloop/constitution.md` and `.evoloop/config.yaml` with concrete domain invariants, prompt budgets, and approval boundaries so downstream scenarios and triage are maximally sharp.
+2. **`evoloop-scenarios`** — Expand `evals/datasets/<domain>_flows.yaml` from your constitution across happy path, input validation, multi-turn, error recovery, edge cases, and scope adherence.
+3. **`evoloop-evaluate`** — Run the baseline live evaluation against an OpenAI-compatible LLM endpoint.
+4. **`evoloop-implement`** / **`evoloop-evolve`** — Iterate toward 100% pass rate with traceable commits and circuit-breaker safeguards.

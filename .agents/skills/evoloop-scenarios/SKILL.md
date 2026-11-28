@@ -30,6 +30,10 @@ Read `templates/scenario_schema.md` for the full YAML schema. Follow these rules
 5. **Write deterministic `rubric_criteria`:**
    - Describe one clear expected behavior per scenario. Avoid contradictory or vague "either/or" rubrics.
 
+## Writing Style Requirement
+
+Before writing or editing scenarios or YAML comments, read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitution/references/writing-guide.md) (`.agents/skills/evoloop-constitution/references/writing-guide.md`). Apply its Simplified Technical English rules to every scenario `description`, `rubric_criteria`, YAML comment, and any accompanying scenario documentation.
+
 ## Workflow
 
 1. Read `.evoloop/constitution.md`, `.evoloop/config.yaml`, `AGENTS.md`, `evals/fakes.py`, and `evals/harness.py` (to inspect `DOMAIN_TOOLS` and supported `fake_client` modes).

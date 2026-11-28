@@ -14,6 +14,12 @@ To prevent context-window rot from raw pytest logs across multi-iteration runs, 
 - Each **Evaluate** phase is dispatched to a fresh subagent (`evoloop-evaluate`) that returns only the timestamp, parsed metrics JSON path, and a 5-line summary.
 - Each **Implement** phase is dispatched to a fresh subagent (`evoloop-implement`) that receives only `.evoloop/constitution.md`, `.evoloop/config.yaml`, and `evaluations/<ts>/tasks.md`, applies safe sections, runs offline tests + `commit_section.py`, and returns the commit SHA(s).
 
+## Writing Style Requirement
+
+Read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitution/references/writing-guide.md) (`.agents/skills/evoloop-constitution/references/writing-guide.md`) and enforce it throughout the loop:
+- Follow `writing-guide.md` in every human-approval request, status report, and final summary produced by the coordinator.
+- Explicitly instruct every dispatched Evaluate and Implement subagent to follow `.agents/skills/evoloop-constitution/references/writing-guide.md` in all generated documents (`analysis.md`, `progress.md`, `tasks.md`, `README.md`, `AGENTS.md`, `SKILL.md`) and in all added or edited code comments, docstrings, Javadocs, and YAML comments.
+
 ## Workflow
 
 ### Step 1: Initialize Evolve Session

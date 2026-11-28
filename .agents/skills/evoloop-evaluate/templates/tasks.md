@@ -1,6 +1,6 @@
-# Proposed Improvement Tasks — <TIMESTAMP>
+# Proposed Improvement Tasks: <TIMESTAMP>
 
-Synthesized from [analysis.md](./analysis.md) and [progress.md](./progress.md) (raw output: [report](./report)).
+Derived from [analysis.md](./analysis.md) and [progress.md](./progress.md) (raw output: [report](./report)).
 
 **Goal:** `<Concise target outcome for this iteration>`
 
@@ -13,12 +13,12 @@ Synthesized from [analysis.md](./analysis.md) and [progress.md](./progress.md) (
      and specify the offline regression unit test in `tests/test_eval_framework.py`. -->
 
 - [ ] **<Task summary>** (`<file_path>`):
-  - *Constitutional check:* Upholds `<Invariant #>`; respects `max_system_prompt_words` budget; violates none.
+  - *Constitutional check:* Upholds `<Invariant #>`. Respects `max_system_prompt_words` budget. Violates zero invariants.
   - *Verification:* `<Offline unit test or targeted check>`
 
 ---
 
-## 2. Skill & Agent Memory Updates
+## 2. Skill and Agent Memory Updates
 
 <!-- Edits to AGENTS.md and skills/**/SKILL.md. -->
 
@@ -28,7 +28,7 @@ Synthesized from [analysis.md](./analysis.md) and [progress.md](./progress.md) (
 
 ## 3. Scenario Updates
 
-<!-- PROTECTED IN EVOLVE MODE: Any active `- [ ]` item here triggers mandatory human approval
-     with raw `report` evidence and the exact proposed YAML diff before editing. -->
+<!-- PROTECTED IN EVOLVE MODE: Any active `- [ ]` item here triggers mandatory human approval.
+     Present raw `report` evidence and the exact proposed YAML diff before any edit. -->
 
 - [x] **No scenario changes required:** `<Rationale>`

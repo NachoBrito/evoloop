@@ -1,6 +1,6 @@
 # __PROJECT_NAME__
 
-Evaluation-ready **__DOMAIN_TITLE__** agent application scaffolded with `evoloop-new`.
+Evaluation-ready **__DOMAIN_TITLE__** agent application created with `evoloop-new`.
 
 - **Stack:** `__STACK__` (`__BUILD_TOOL__`)
 - **Framework:** `__FRAMEWORK__`
@@ -13,22 +13,22 @@ Evaluation-ready **__DOMAIN_TITLE__** agent application scaffolded with `evoloop
 
 __PROJECT_LAYOUT_MD__
 
-### Testability Invariants Built In
+### Built-In Testability Invariants
 
-1. **External dependencies behind an interface (`Protocol` / Java interface):** Production clients and deterministic eval fakes share the same contract so evaluations never depend on flaky live APIs.
-2. **Default checkpointer / conversation memory:** Multi-turn `thread_id` state is enabled out of the box.
-3. **Compact `SYSTEM_PROMPT` (`<= __MAX_SYSTEM_PROMPT_WORDS__` words):** Verified automatically by the offline unit test suite.
-4. **Eager + progressive memory:** `AGENTS.md` (eager rules) paired with `skills/__DOMAIN__/SKILL.md` (progressive workflow).
+1. **External client interface:** Production clients and deterministic fakes share one interface (`Protocol` or Java interface). Evaluations never depend on live external APIs.
+2. **Default checkpointer and conversation memory:** The agent enables multi-turn `thread_id` state by default.
+3. **Compact `SYSTEM_PROMPT` (`<= __MAX_SYSTEM_PROMPT_WORDS__` words):** The offline unit test suite verifies the word count automatically.
+4. **Eager and progressive memory:** `AGENTS.md` stores eager rules and `skills/__DOMAIN__/SKILL.md` stores progressive workflows.
 
 ---
 
-## Prerequisites & Setup
+## Prerequisites and Setup
 
-1. Install dependencies:
+1. Install project dependencies:
    ```bash
    __SETUP_CMD__
    ```
-2. Configure an OpenAI-compatible LLM endpoint (e.g., local `llama-server --port 8080 --jinja`, Ollama, or remote API):
+2. Configure an OpenAI-compatible Large Language Model (LLM) endpoint (for example, local `llama-server --port 8080 --jinja`, Ollama, or a remote API):
    ```bash
    export LLM_BASE_URL="http://localhost:8080/v1"
    export LLM_MODEL="local-model"
@@ -42,33 +42,33 @@ __PROJECT_LAYOUT_MD__
 
 ---
 
-## Running the Application
+## Run the Application
 
 __RUN_APP_SECTION_MD__
 
 ---
 
-## Running Tests & Evaluations
+## Run Tests and Evaluations
 
-### 1. Fast Offline Test Gate (No LLM Required)
+### 1. Run the Offline Test Gate (No LLM Required)
 
 ```bash
 __OFFLINE_TEST_CMD__
 ```
 
-### 2. Validate Scenario Dataset
+### 2. Validate the Scenario Dataset
 
 ```bash
 __VALIDATE_SCENARIOS_CMD__
 ```
 
-### 3. Live Agentic Flow Evaluation
+### 3. Run Live Agentic Flow Evaluations
 
 ```bash
 # Deterministic evaluators only:
 __LIVE_EVAL_CMD__
 
-# Deterministic + LLM-as-a-Judge:
+# Deterministic evaluators and LLM-as-a-Judge:
 __LIVE_EVAL_JUDGE_CMD__
 ```
 
@@ -76,7 +76,8 @@ __LIVE_EVAL_JUDGE_CMD__
 
 ## Next Steps with Evoloop
 
-1. **Implement production backend calls:** Replace the stub logic in `__CLIENT_FILE__` with real service/API calls and populate realistic deterministic fixtures in `__FAKES_FILE__`.
-2. **Expand scenarios (`evoloop-scenarios`):** Grow `evals/datasets/__DOMAIN___flows.yaml` across happy path, input validation, multi-turn, error recovery, edge cases, and scope adherence.
-3. **Run baseline evaluation (`evoloop-evaluate`):** Capture raw output to `evaluations/<ts>/report`, generate schema-validated `parsed.json`, `analysis.md`, and `tasks.md`.
-4. **Iterate safely (`evoloop-implement` / `evoloop-evolve`):** Fix failures with traceable commits (`Eval:` trailers) and circuit-breaker safeguards.
+1. **Refine the constitution (`evoloop-constitution`):** Review `.evoloop/constitution.md` and `.evoloop/config.yaml`. Add concrete domain invariants, prompt word budgets, and approval gates.
+2. **Implement production calls:** Replace the stub logic in `__CLIENT_FILE__` with real backend calls. Add realistic deterministic fixtures in `__FAKES_FILE__`.
+3. **Expand scenarios (`evoloop-scenarios`):** Map your constitution to `evals/datasets/__DOMAIN___flows.yaml`. Cover happy path, input validation, multi-turn flows, error recovery, edge cases, and scope adherence.
+4. **Run the baseline evaluation (`evoloop-evaluate`):** Save raw output to `evaluations/<ts>/report`. Generate schema-validated `parsed.json`, `analysis.md`, and `tasks.md`.
+5. **Iterate safely (`evoloop-implement` or `evoloop-evolve`):** Fix failures with traceable commits (`Eval:` trailers) and circuit breakers.

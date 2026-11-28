@@ -1,16 +1,16 @@
-# Evaluation Progress Report — <CURRENT_TS> vs. <PREV_TS>
+# Evaluation Progress Report: <CURRENT_TS> Compared with <PREV_TS>
 
 ## 1. Overall Verdict
 
-- **Summary:** `<Net improvement / regression / plateau>` (`<cur_passed>/<total>` vs. `<prev_passed>/<total>` scenarios; `<cur_checks>/<checks_total>` vs. `<prev_checks>/<checks_total>` checks).
+- **Summary:** `<Net improvement, regression, or plateau>`: `<cur_passed>/<total>` compared with `<prev_passed>/<total>` scenarios, and `<cur_checks>/<checks_total>` compared with `<prev_checks>/<checks_total>` checks.
 - **Key Wins:** ...
-- **Regressions / Remaining Gaps:** ...
+- **Regressions and Remaining Gaps:** ...
 
 ---
 
 ## 2. High-Level Metric Comparison
 
-| Metric | Baseline (`<BASE_TS>`) | Previous (`<PREV_TS>`) | Current (`<CURRENT_TS>`) | Delta (vs. Previous) |
+| Metric | Baseline (`<BASE_TS>`) | Previous (`<PREV_TS>`) | Current (`<CURRENT_TS>`) | Delta (Against Previous) |
 | :--- | :---: | :---: | :---: | :---: |
 | **Scenarios Passed** | `<B>` | `<P>` | **`<C>`** | `<DELTA>` |
 | **Individual Checks** | `<B>` | `<P>` | **`<C>`** | `<DELTA>` |
@@ -33,10 +33,10 @@
 
 | Scenario | Previous (`<PREV_TS>`) | Current (`<CURRENT_TS>`) | Impact of Last Changes |
 | :--- | :---: | :---: | :--- |
-| `<case_id>` | PASS / FAIL | PASS / FAIL | Stable / **Fixed** / **Regression** |
+| `<case_id>` | PASS or FAIL | PASS or FAIL | Stable, **Fixed**, or **Regression** |
 
 ---
 
 ## 4. Assessment of Each Commit
 
-1. **`<SHORT_SHA>` (`<commit subject>`):** `<Clean win | Half win | Zero runtime effect | Regression>` — concrete evidence from `report`.
+1. **`<SHORT_SHA>` (`<commit subject>`):** `<Clean win, Half win, Zero runtime effect, or Regression>`: concrete evidence from `report`.

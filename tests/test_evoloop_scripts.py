@@ -1074,3 +1074,22 @@ def test_dependency_consistency_across_all_stacks(tmp_path: Path):
             assert any(d.startswith("langchain-openai") for d in runtime_deps)
         else:
             assert runtime_deps == []
+
+
+def test_writing_guide_bundled_and_referenced_by_all_skills():
+    bundled_guide = SKILLS_ROOT / "evoloop-constitution" / "references" / "writing-guide.md"
+    contrib_guide = REPO_ROOT / "contrib" / "writing-guide.md"
+    assert bundled_guide.is_file()
+    assert bundled_guide.read_text(encoding="utf-8") == contrib_guide.read_text(encoding="utf-8")
+
+    skill_dirs = sorted(p for p in SKILLS_ROOT.glob("evoloop-*") if p.is_dir())
+    assert len(skill_dirs) == 7
+    for skill_dir in skill_dirs:
+        skill_md = (skill_dir / "SKILL.md").read_text(encoding="utf-8")
+        assert "writing-guide.md" in skill_md, f"{skill_dir.name}/SKILL.md missing writing-guide.md reference"
+
+    for tmpl in (
+        SKILLS_ROOT / "evoloop-constitution" / "templates" / "constitution.md",
+        SKILLS_ROOT / "evoloop-new" / "templates" / "common" / ".evoloop" / "constitution.md",
+    ):
+        assert "writing-guide.md" in tmpl.read_text(encoding="utf-8")

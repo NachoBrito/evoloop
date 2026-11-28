@@ -11,6 +11,10 @@ Execute the configured native evaluation suite, preserve unmodified raw output, 
 
 All downstream tools (`update_eval_index.py`, `evolve_state.py`, and report templates) consume `evaluations/<ts>/parsed.json` validated against `schemas/parsed_report.schema.json`. Never invent ad-hoc JSON keys or hand-count metrics — always generate and validate `parsed.json` via `scripts/parse_report.py`.
 
+## Writing Style Requirement
+
+Before generating evaluation reports or editing formatter code, read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitution/references/writing-guide.md) (`.agents/skills/evoloop-constitution/references/writing-guide.md`). Apply its Simplified Technical English rules to every generated report (`evaluations/<ts>/analysis.md`, `evaluations/<ts>/progress.md`, `evaluations/<ts>/tasks.md`, `evaluations/README.md`) and to any code comments or docstrings in custom report formatters.
+
 ## Workflow
 
 ### Step 1: Run the Native Evaluation Suite & Capture Raw Output

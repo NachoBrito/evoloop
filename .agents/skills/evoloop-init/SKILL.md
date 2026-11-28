@@ -21,6 +21,12 @@ Supported built-in stacks:
 3. Appends `[dependency-groups].eval` and `[tool.pytest.ini_options]` to `pyproject.toml` (Python) if missing, without altering existing `[project]` dependencies.
 4. Persists `project.stack`, `project.build_tool`, `project.report_format`, `paths`, `commands`, and `governance` into `.evoloop/config.yaml`.
 
+## Writing Style Requirement
+
+Before writing or customizing any human-targeted document or code comment, read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitution/references/writing-guide.md) (`.agents/skills/evoloop-constitution/references/writing-guide.md`). Apply its Simplified Technical English rules to every generated or edited:
+- Documentation file (`evaluations/README.md`, `.evoloop/config.yaml` comments, scenario YAML comments)
+- Code comment, Python docstring, and Java Javadoc added while wiring `TODO(domain)` spots in `evals/`, `tests/`, or `src/test/java/**/evals/`
+
 ## Workflow
 
 ### Step 1: Inspect the Existing Repository (Read-Only)

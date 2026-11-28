@@ -7,6 +7,10 @@ description: Execute `evaluations/<timestamp>/tasks.md` section-by-section, enfo
 
 Apply tasks from the latest (or specified) `evaluations/<timestamp>/tasks.md` safely and atomically, with mechanical anti-reward-hacking guards and full git traceability.
 
+## Writing Style Requirement
+
+Before modifying any document or code file, read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitution/references/writing-guide.md) (`.agents/skills/evoloop-constitution/references/writing-guide.md`). Apply its Simplified Technical English rules to every document (`README.md`, `AGENTS.md`, `skills/**/SKILL.md`, `evaluations/<ts>/tasks.md`), YAML comment, code comment, docstring, Javadoc, and commit description you write or edit.
+
 ## Workflow
 
 ### Step 1: Load Context & Verify Governance
