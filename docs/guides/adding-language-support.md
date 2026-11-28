@@ -22,13 +22,13 @@ evaluations/<timestamp>/parsed.json
 
 ### Built-In Stacks
 
-| Stack | Build Tool(s) | Native Test Runner | `report_format` | Formatter Script |
-| :--- | :--- | :--- | :--- | :--- |
-| **`python`** | `uv` | `pytest` | `pytest` | [parse_pytest_report.py](../../.agents/skills/evoloop-evaluate/scripts/parse_pytest_report.py) |
-| **`java`** | `maven`, `gradle` | JUnit 5 (Surefire / Gradle) | `junit-xml` | [parse_junit_report.py](../../.agents/skills/evoloop-evaluate/scripts/parse_junit_report.py) |
-| *(any)* | *(any)* | Native JSON emitter | `json` | Validated directly by [parse_report.py](../../.agents/skills/evoloop-evaluate/scripts/parse_report.py) |
+| Stack | Build Tool(s) | Native Test Runner | `report_format` | Formatter Script | Greenfield (`evoloop-new`) | Brownfield (`evoloop-init`) |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **`python`** | `uv` | `pytest` | `pytest` | [parse_pytest_report.py](../../.agents/skills/evoloop-evaluate/scripts/parse_pytest_report.py) | `deepagents`, `custom` (CLI apps + `README.md`) | Auto-detects `pyproject.toml` |
+| **`java`** | `maven`, `gradle` | JUnit 5 (Surefire / Gradle) | `junit-xml` | [parse_junit_report.py](../../.agents/skills/evoloop-evaluate/scripts/parse_junit_report.py) | `custom`, `micronaut`, `spring-ai`, `langchain4j` (runnable apps + `README.md`) | Auto-detects `pom.xml` / `build.gradle*` |
+| *(any)* | *(any)* | Native JSON emitter | `json` | Validated directly by [parse_report.py](../../.agents/skills/evoloop-evaluate/scripts/parse_report.py) | Optional | Supported via `report_format: json` |
 
-When you run `evoloop-init`, your stack selection is persisted in `.evoloop/config.yaml`:
+When you run `evoloop-new` (greenfield) or `evoloop-init` (brownfield), your stack selection is persisted in `.evoloop/config.yaml`:
 
 ```yaml
 project:
@@ -82,30 +82,40 @@ Skill loaded (SKILL.md): <true|false>
 
 ## 3. How to Add Support for a New Language / Stack
 
-Suppose you want to add first-class support for **TypeScript (`vitest`)** or **Go (`go test`)**:
+Suppose you want to add first-class support for **TypeScript (`vitest`)** or **Go (`go test`)**. You can add **brownfield support first** (via `evoloop-init`) and optionally add **greenfield agent templates** (via `evoloop-new`) without coupling the two.
 
-### Step 1: Add Stack Templates under `evoloop-init/templates/<stack>/`
+### Step 1: Add Brownfield Eval Templates under `evoloop-init/templates/<stack>/`
 Create `.agents/skills/evoloop-init/templates/<stack>/` containing:
 1. A framework-agnostic `AgentAdapter` interface and `FlowRunResult` / `TurnResult` / `DomainToolCall` types.
 2. Deterministic evaluators (`trajectory_match`, `tool_policy`, `efficiency_budget`, `groundedness`).
 3. A parametrized live evaluation test loading `evals/datasets/__DOMAIN___flows.yaml` (gated by an env var or flag so offline tests stay fast).
 4. Fast offline unit tests verifying the deterministic evaluators.
 
-*(Common files in `templates/common/` — `evals/datasets/domain_flows.yaml` and `evaluations/README.md` — are shared automatically across all stacks.)*
+*(Common files in `evoloop-init/templates/common/` — `evals/datasets/domain_flows.yaml` and `evaluations/README.md` — are shared automatically across all stacks.)*
 
-### Step 2: Register the Stack in `scaffold_evals.py`
-Add an entry for `<stack>` in `STACK_DEFAULTS` inside [`.agents/skills/evoloop-init/scripts/scaffold_evals.py`](../../.agents/skills/evoloop-init/scripts/scaffold_evals.py) specifying:
-- `build_tool`, `framework`, `report_format`
-- `paths` (`harness`, `offline_tests`, `live_tests`, etc.)
-- `commands` (`offline_test`, `live_eval`, `live_eval_with_judge`)
-- `governance` (`mutable_paths`, `protected_paths`, `evaluator_paths`)
+### Step 2: Register the Stack & Auto-Detection in `scaffold_evals.py`
+In [`.agents/skills/evoloop-init/scripts/scaffold_evals.py`](../../.agents/skills/evoloop-init/scripts/scaffold_evals.py):
+1. Add an entry for `<stack>` in `STACK_DEFAULTS` specifying `build_tool`, `framework`, `report_format`, `paths`, `commands`, and `governance`.
+2. Add read-only manifest detection in `detect_project(target)` (e.g., `package.json` for TypeScript or `go.mod` for Go) so brownfield adoption auto-detects the stack without modifying runtime code.
 
-### Step 3: Add a Report Formatter (or Emit `parsed.json` Directly)
+### Step 3 (Optional): Add Greenfield Agent Templates under `evoloop-new/templates/<stack>/`
+To make `<stack>` available for brand-new projects via `evoloop-new`:
+1. Create `.agents/skills/evoloop-new/templates/<stack>/` with:
+   - Build manifest (`package.json`, `go.mod`, etc.)
+   - External dependency interface/protocol for deterministic fakes
+   - Checkpointer/state-store-backed agent factory with compact `SYSTEM_PROMPT` (`<= 120` words)
+   - `eval_wiring/` overrides wiring the generated agent & fake client into the `evoloop-init` harness so offline tests pass immediately (including prompt-budget and checkpointer assertions)
+2. Register `<stack>` in `AGENT_STACK_DEFAULTS` inside [`.agents/skills/evoloop-new/scripts/scaffold_agent.py`](../../.agents/skills/evoloop-new/scripts/scaffold_agent.py).
+
+*(Common greenfield files in `evoloop-new/templates/common/` — `AGENTS.md`, `skills/__DOMAIN__/SKILL.md`, `.gitignore`, and `.evoloop/constitution.md` — are shared automatically.)*
+
+### Step 4: Add a Report Formatter (or Emit `parsed.json` Directly)
 You have two options:
 - **Option A (Native JSON — zero parser needed):** Have your test runner write `evaluations/<ts>/parsed.json` directly conforming to `parsed_report.schema.json` and set `report_format: "json"`. `parse_report.py --format json` will validate it automatically.
 - **Option B (Formatter script):** Add `.agents/skills/evoloop-evaluate/scripts/parse_<format>_report.py` that transforms your runner's raw output (e.g., `go test -json` or Vitest JSON) into a `parsed.json` v1.0 dict, and register it in `parse_report.py`.
 
-### Step 4: Add Unit Tests
-Add tests in [`tests/test_evoloop_scripts.py`](../../tests/test_evoloop_scripts.py) covering:
-1. `scaffold_project(..., stack="<stack>")` generates expected files and persists `.evoloop/config.yaml`.
-2. Your formatter output passes `validate_parsed_report(...)` with zero schema errors.
+### Step 5: Add Unit Tests
+Add offline tests in [`tests/test_evoloop_scripts.py`](../../tests/test_evoloop_scripts.py) covering:
+1. `detect_project(...)` and `scaffold_project(..., stack="<stack>")` (brownfield non-destructive behavior + `.evoloop/config.yaml` persistence).
+2. `scaffold_agent(..., stack="<stack>")` (if greenfield templates were added).
+3. Your formatter output passes `validate_parsed_report(...)` with zero schema errors.

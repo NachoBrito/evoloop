@@ -5,7 +5,7 @@ project:
   name: "<PROJECT_NAME>"
   stack: "python"           # Built-in: python | java
   build_tool: "uv"          # python: uv | java: maven, gradle
-  framework: "deepagents"   # e.g., deepagents, custom, spring-ai, langchain4j
+  framework: "deepagents"   # e.g., deepagents, custom, spring-ai, langchain4j, micronaut
   domain: "<DOMAIN_NAME>"   # e.g., support, billing, search
   report_format: "pytest"   # Built-in: pytest | junit-xml | json
 

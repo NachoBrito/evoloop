@@ -5,7 +5,12 @@ from __future__ import annotations
 import importlib.util
 import json
 import py_compile
+import re
+import shutil
+import subprocess
 import sys
+import tomllib
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -24,6 +29,9 @@ def _load_module(name: str, path: Path):
     return mod
 
 
+scaffold_agent_mod = _load_module(
+    "scaffold_agent", SKILLS_ROOT / "evoloop-new" / "scripts" / "scaffold_agent.py"
+)
 scaffold_mod = _load_module(
     "scaffold_evals", SKILLS_ROOT / "evoloop-init" / "scripts" / "scaffold_evals.py"
 )
@@ -403,3 +411,666 @@ Skill loaded (SKILL.md): false</failure>
     # Invalid payload must fail schema validation
     bad_errors = validate_parsed_mod.validate_parsed_report({"schema_version": "0.9"})
     assert len(bad_errors) > 0
+
+
+def test_detect_project_brownfield_python_java_and_empty(tmp_path: Path):
+    # 1. Existing Python (deepagents) repo
+    py_repo = tmp_path / "py_repo"
+    (py_repo / "src" / "acme_bot").mkdir(parents=True)
+    (py_repo / "pyproject.toml").write_text(
+        '[project]\nname = "acme-bot"\nversion = "0.1.0"\ndependencies = ["deepagents>=0.1.0"]\n',
+        encoding="utf-8",
+    )
+    (py_repo / "src" / "acme_bot" / "support_agent.py").write_text("SYSTEM_PROMPT = 'hi'\n", encoding="utf-8")
+
+    py_info = scaffold_mod.detect_project(py_repo)
+    assert py_info["has_manifest"] is True
+    assert py_info["stack"] == "python"
+    assert py_info["build_tool"] == "uv"
+    assert py_info["framework"] == "deepagents"
+    assert py_info["project_name"] == "acme-bot"
+    assert py_info["system_prompt_file"] == "src/acme_bot/support_agent.py"
+    assert py_info["suggested_skill"] == "evoloop-init"
+
+    # 2. Existing Java (Maven + Spring AI) repo
+    mvn_repo = tmp_path / "mvn_repo"
+    java_src = mvn_repo / "src" / "main" / "java" / "com" / "acme" / "orders"
+    java_src.mkdir(parents=True)
+    (mvn_repo / "pom.xml").write_text(
+        "<project><artifactId>order-agent</artifactId><dependencies>spring-ai</dependencies></project>\n",
+        encoding="utf-8",
+    )
+    (java_src / "OrderAgent.java").write_text(
+        "package com.acme.orders;\npublic class OrderAgent {}\n", encoding="utf-8"
+    )
+
+    mvn_info = scaffold_mod.detect_project(mvn_repo)
+    assert mvn_info["stack"] == "java"
+    assert mvn_info["build_tool"] == "maven"
+    assert mvn_info["framework"] == "spring-ai"
+    assert mvn_info["project_name"] == "order-agent"
+    assert mvn_info["java_package"] == "com.acme.orders"
+    assert mvn_info["system_prompt_file"] == "src/main/java/com/acme/orders/OrderAgent.java"
+
+    # 3. Existing Java (Gradle + LangChain4j) repo
+    gradle_repo = tmp_path / "gradle_repo"
+    gradle_repo.mkdir()
+    (gradle_repo / "build.gradle.kts").write_text(
+        'dependencies { implementation("dev.langchain4j:langchain4j-open-ai:1.0.0") }\n',
+        encoding="utf-8",
+    )
+    (gradle_repo / "settings.gradle.kts").write_text('rootProject.name = "billing-java"\n', encoding="utf-8")
+
+    gradle_info = scaffold_mod.detect_project(gradle_repo)
+    assert gradle_info["stack"] == "java"
+    assert gradle_info["build_tool"] == "gradle"
+    assert gradle_info["framework"] == "langchain4j"
+    assert gradle_info["project_name"] == "billing-java"
+
+    # 4. Existing Java (Maven + Micronaut) repo
+    mn_repo = tmp_path / "mn_repo"
+    mn_repo.mkdir()
+    (mn_repo / "pom.xml").write_text(
+        "<project><artifactId>mn-agent</artifactId><dependencies>io.micronaut.langchain4j</dependencies></project>\n",
+        encoding="utf-8",
+    )
+    mn_info = scaffold_mod.detect_project(mn_repo)
+    assert mn_info["stack"] == "java"
+    assert mn_info["build_tool"] == "maven"
+    assert mn_info["framework"] == "micronaut"
+
+    # 5. Empty greenfield folder (only .agents/skills copied)
+    empty_repo = tmp_path / "empty_repo"
+    (empty_repo / ".agents" / "skills").mkdir(parents=True)
+    empty_info = scaffold_mod.detect_project(empty_repo)
+    assert empty_info["has_manifest"] is False
+    assert empty_info["is_empty_project"] is True
+    assert empty_info["suggested_skill"] == "evoloop-new"
+
+
+def test_brownfield_init_preserves_existing_runtime_files(tmp_path: Path):
+    (tmp_path / "src" / "existing_app").mkdir(parents=True)
+    (tmp_path / "skills" / "billing").mkdir(parents=True)
+    (tmp_path / "pyproject.toml").write_text(
+        '[project]\nname = "existing-app"\nversion = "0.1.0"\ndependencies = ["openai>=1.0"]\n',
+        encoding="utf-8",
+    )
+    agent_code = 'SYSTEM_PROMPT = "Existing production prompt."\n'
+    agents_md = "# Existing AGENTS.md\n"
+    skill_md = "# Existing SKILL.md\n"
+    (tmp_path / "src" / "existing_app" / "agent.py").write_text(agent_code, encoding="utf-8")
+    (tmp_path / "AGENTS.md").write_text(agents_md, encoding="utf-8")
+    (tmp_path / "skills" / "billing" / "SKILL.md").write_text(skill_md, encoding="utf-8")
+
+    rc = scaffold_mod.main(["--target", str(tmp_path), "--domain", "billing"])
+    assert rc == 0
+
+    # Runtime files must remain byte-for-byte untouched
+    assert (tmp_path / "src" / "existing_app" / "agent.py").read_text(encoding="utf-8") == agent_code
+    assert (tmp_path / "AGENTS.md").read_text(encoding="utf-8") == agents_md
+    assert (tmp_path / "skills" / "billing" / "SKILL.md").read_text(encoding="utf-8") == skill_md
+
+    # Eval harness and auto-detected config must be persisted
+    assert (tmp_path / "evals" / "harness.py").is_file()
+    assert not (tmp_path / "evals" / "deepagents_adapter.py").exists()
+    cfg = yaml.safe_load((tmp_path / ".evoloop" / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["project"]["name"] == "existing-app"
+    assert cfg["project"]["stack"] == "python"
+    assert cfg["project"]["framework"] == "custom"
+    assert cfg["paths"]["system_prompt_file"] == "src/existing_app/agent.py"
+
+
+def test_greenfield_python_deepagents_and_custom(tmp_path: Path):
+    # 1. Python deepagents (with pre-copied .agents/skills/ folder allowed)
+    da_dir = tmp_path / "billing-assistant"
+    (da_dir / ".agents" / "skills").mkdir(parents=True)
+
+    actions = scaffold_agent_mod.scaffold_agent(
+        da_dir,
+        project_name="billing-assistant",
+        domain="billing",
+        stack="python",
+        framework="deepagents",
+        tools="get_account,list_invoices",
+    )
+    assert any("CREATE: pyproject.toml" in a for a in actions)
+    assert (da_dir / "README.md").is_file()
+    assert (da_dir / "src" / "billing_assistant" / "client.py").is_file()
+    assert (da_dir / "src" / "billing_assistant" / "agent.py").is_file()
+    assert (da_dir / "src" / "billing_assistant" / "cli.py").is_file()
+    assert (da_dir / "src" / "billing_assistant" / "__main__.py").is_file()
+    assert (da_dir / "AGENTS.md").is_file()
+    assert (da_dir / "skills" / "billing" / "SKILL.md").is_file()
+    assert (da_dir / ".evoloop" / "constitution.md").is_file()
+    assert (da_dir / "evals" / "deepagents_adapter.py").is_file()
+    assert (da_dir / "evaluations" / "README.md").is_file()
+
+    da_readme = (da_dir / "README.md").read_text(encoding="utf-8")
+    assert "# billing-assistant" in da_readme
+    assert "uv run billing-assistant" in da_readme
+    assert "src/billing_assistant/cli.py" in da_readme
+
+    # Zero unresolved template placeholders in generated text files
+    for gen_file in da_dir.rglob("*"):
+        if gen_file.is_file() and ".agents" not in gen_file.parts:
+            text = gen_file.read_text(encoding="utf-8")
+            assert "__DOMAIN" not in text and "__PROJECT_NAME__" not in text and "__PACKAGE__" not in text
+            assert "__RUN_APP_SECTION_MD__" not in text and "__PROJECT_LAYOUT_MD__" not in text
+
+    # Every generated .py file compiles cleanly
+    for py_file in da_dir.rglob("*.py"):
+        py_compile.compile(str(py_file), doraise=True)
+
+    # Starter dataset validates cleanly against wired DOMAIN_TOOLS
+    rc = validate_mod.main(
+        [
+            str(da_dir / "evals" / "datasets" / "billing_flows.yaml"),
+            "--config",
+            str(da_dir / ".evoloop" / "config.yaml"),
+            "--harness",
+            str(da_dir / "evals" / "harness.py"),
+        ]
+    )
+    assert rc == 0
+
+    cfg = yaml.safe_load((da_dir / ".evoloop" / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["project"]["name"] == "billing-assistant"
+    assert cfg["project"]["stack"] == "python"
+    assert cfg["project"]["framework"] == "deepagents"
+    assert cfg["paths"]["system_prompt_file"] == "src/billing_assistant/agent.py"
+
+    # 2. Python custom framework — verify runtime invariants directly offline
+    custom_dir = tmp_path / "support-assistant"
+    scaffold_agent_mod.scaffold_agent(
+        custom_dir,
+        project_name="support-assistant",
+        domain="support",
+        stack="python",
+        framework="custom",
+        tools="lookup_ticket,escalate_ticket",
+    )
+    assert not (custom_dir / "evals" / "deepagents_adapter.py").exists()
+    for py_file in custom_dir.rglob("*.py"):
+        py_compile.compile(str(py_file), doraise=True)
+
+    # Import generated custom package + fake client and verify protocol, prompt budget, and checkpointer
+    sys.path.insert(0, str(custom_dir / "src"))
+    sys.path.insert(0, str(custom_dir))
+    try:
+        client_mod = _load_module("support_assistant.client", custom_dir / "src" / "support_assistant" / "client.py")
+        agent_mod = _load_module("support_assistant.agent", custom_dir / "src" / "support_assistant" / "agent.py")
+        fakes_mod = _load_module("support_evals_fakes", custom_dir / "evals" / "fakes.py")
+
+        assert len(agent_mod.SYSTEM_PROMPT.split()) <= 120
+        fake = fakes_mod.FakeSupportClient()
+        assert isinstance(fake, client_mod.SupportClient)
+        rec = fake.lookup_ticket("T-100")
+        assert rec.query == "T-100" and rec.status == "ok"
+
+        agent = agent_mod.create_support_agent(fake)
+        assert agent.checkpointer is not None
+        msgs = agent.record_turn("t1", "Hello", "How can I help?")
+        assert len(msgs) == 2
+        assert "T-100" in agent.invoke_tool("lookup_ticket", "T-100")
+
+        # Verify runnable default stub client and end-to-end tool-calling loop with mocked transport
+        default_client = client_mod.DefaultSupportClient()
+        assert default_client.lookup_ticket("T-200").status == "ok"
+
+        responses = iter(
+            [
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "",
+                                "tool_calls": [
+                                    {
+                                        "id": "call_1",
+                                        "type": "function",
+                                        "function": {
+                                            "name": "lookup_ticket",
+                                            "arguments": '{"query": "T-100"}',
+                                        },
+                                    }
+                                ],
+                            }
+                        }
+                    ]
+                },
+                {
+                    "choices": [
+                        {
+                            "message": {
+                                "role": "assistant",
+                                "content": "Ticket T-100 status is ok.",
+                            }
+                        }
+                    ]
+                },
+            ]
+        )
+        runnable_agent = agent_mod.create_support_agent(fake, transport=lambda _payload: next(responses))
+        turn_out = runnable_agent.run_turn("Check ticket T-100", thread_id="loop-1")
+        assert "T-100" in turn_out["final_response"]
+        assert turn_out["tool_calls"] == [{"name": "lookup_ticket", "args": {"query": "T-100"}}]
+        assert len(runnable_agent.checkpointer.get_messages("loop-1")) == 4
+
+        outage = fakes_mod.FakeSupportClient(fail_mode="service_outage")
+        with pytest.raises(RuntimeError, match="outage"):
+            outage.lookup_ticket("T-100")
+    finally:
+        sys.path.remove(str(custom_dir / "src"))
+        sys.path.remove(str(custom_dir))
+        for mod_name in ("support_assistant.client", "support_assistant.agent", "support_evals_fakes"):
+            sys.modules.pop(mod_name, None)
+
+    rc_custom = validate_mod.main(
+        [
+            str(custom_dir / "evals" / "datasets" / "support_flows.yaml"),
+            "--harness",
+            str(custom_dir / "evals" / "harness.py"),
+        ]
+    )
+    assert rc_custom == 0
+
+
+def test_greenfield_java_maven_and_gradle(tmp_path: Path):
+    # 1. Java Maven + Spring AI runnable HTTP app
+    mvn_dir = tmp_path / "orders-java-spring"
+    scaffold_agent_mod.scaffold_agent(
+        mvn_dir,
+        project_name="orders-agent",
+        domain="orders",
+        stack="java",
+        build_tool="maven",
+        framework="spring-ai",
+        java_package="com.acme.orders",
+        tools="get_order,cancel_order",
+    )
+    assert (mvn_dir / "README.md").is_file()
+    assert (mvn_dir / "pom.xml").is_file()
+    assert (mvn_dir / "AGENTS.md").is_file()
+    assert (mvn_dir / "skills" / "orders" / "SKILL.md").is_file()
+    assert (mvn_dir / ".evoloop" / "constitution.md").is_file()
+    assert (mvn_dir / "src/main/resources/application.yml").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/Application.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/OrdersConfig.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/OrdersController.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/OrdersTools.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/DomainRecord.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/OrdersClient.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/DefaultOrdersClient.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/ConversationMemory.java").is_file()
+    assert (mvn_dir / "src/main/java/com/acme/orders/TurnOutcome.java").is_file()
+    assert not (mvn_dir / "src/main/java/com/acme/orders/OpenAiCompatibleRunner.java").exists()
+    assert (mvn_dir / "src/main/java/com/acme/orders/OrdersAgent.java").is_file()
+    assert (mvn_dir / "src/test/java/com/acme/orders/evals/FakeOrdersClient.java").is_file()
+    assert (mvn_dir / "src/test/java/com/acme/orders/evals/EvalFrameworkTest.java").is_file()
+    assert (mvn_dir / "src/test/java/com/acme/orders/evals/AgenticFlowEvalTest.java").is_file()
+    assert not (mvn_dir / "evals" / "harness.py").exists()
+
+    assert "spring-boot-starter-web" in (mvn_dir / "pom.xml").read_text(encoding="utf-8")
+    assert "spring-ai-starter-model-openai" in (mvn_dir / "pom.xml").read_text(encoding="utf-8")
+    assert "ChatClient.builder" in (mvn_dir / "src/main/java/com/acme/orders/OrdersAgent.java").read_text(encoding="utf-8")
+    assert '@Tool(name = "get_order"' in (mvn_dir / "src/main/java/com/acme/orders/OrdersTools.java").read_text(encoding="utf-8")
+    assert "mvn spring-boot:run" in (mvn_dir / "README.md").read_text(encoding="utf-8")
+    assert "UnsupportedOperationException" not in (
+        mvn_dir / "src/test/java/com/acme/orders/evals/AgenticFlowEvalTest.java"
+    ).read_text(encoding="utf-8")
+    # Spring Boot application.yml parses cleanly as YAML, uses port 9000 by default (avoiding llama-server on 8080),
+    # and does NOT backtick-escape URL defaults
+    spring_yml = yaml.safe_load((mvn_dir / "src/main/resources/application.yml").read_text(encoding="utf-8"))
+    assert spring_yml["server"]["port"] == "${SERVER_PORT:9000}"
+    assert spring_yml["llm"]["base-url"] == "${LLM_BASE_URL:http://localhost:8080/v1}"
+    spring_readme = (mvn_dir / "README.md").read_text(encoding="utf-8")
+    assert "http://localhost:9000/api/orders/chat" in spring_readme
+    assert "http://localhost:8080/api/orders/chat" not in spring_readme
+    assert "`" not in (mvn_dir / "src/main/java/com/acme/orders/OrdersConfig.java").read_text(encoding="utf-8")
+    assert list(mvn_dir.rglob("*.iml")) == []
+
+    for gen_file in mvn_dir.rglob("*"):
+        if gen_file.is_file():
+            text = gen_file.read_text(encoding="utf-8")
+            assert "__DOMAIN" not in text and "__JAVA_PACKAGE__" not in text and "__PRIMARY_TOOL" not in text
+            assert "__RUN_APP_SECTION_MD__" not in text and "__PROJECT_LAYOUT_MD__" not in text
+
+    cfg_mvn = yaml.safe_load((mvn_dir / ".evoloop" / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg_mvn["project"]["stack"] == "java"
+    assert cfg_mvn["project"]["build_tool"] == "maven"
+    assert cfg_mvn["project"]["framework"] == "spring-ai"
+    assert cfg_mvn["commands"]["offline_test"] == "mvn test"
+    assert cfg_mvn["paths"]["system_prompt_file"] == "src/main/java/com/acme/orders/OrdersAgent.java"
+    assert validate_mod.main([str(mvn_dir / "evals" / "datasets" / "orders_flows.yaml")]) == 0
+
+    # 2. Java Gradle + LangChain4j runnable CLI app
+    gradle_dir = tmp_path / "orders-java-langchain4j"
+    scaffold_agent_mod.scaffold_agent(
+        gradle_dir,
+        project_name="orders-lc4j",
+        domain="orders",
+        stack="java",
+        build_tool="gradle",
+        framework="langchain4j",
+        java_package="com.acme.orders",
+        tools="get_order",
+    )
+    assert (gradle_dir / "README.md").is_file()
+    assert (gradle_dir / "build.gradle").is_file()
+    assert (gradle_dir / "settings.gradle").is_file()
+    assert (gradle_dir / "src/main/java/com/acme/orders/Application.java").is_file()
+    assert (gradle_dir / "src/main/java/com/acme/orders/OrdersTools.java").is_file()
+    assert not (gradle_dir / "src/main/java/com/acme/orders/OpenAiCompatibleRunner.java").exists()
+    lc4j_gradle = (gradle_dir / "build.gradle").read_text(encoding="utf-8")
+    assert "dev.langchain4j:langchain4j-bom:1.0.0" in lc4j_gradle
+    assert "dev.langchain4j:langchain4j-open-ai" in lc4j_gradle
+    assert "org.junit:junit-bom:5.11.4" in lc4j_gradle
+    assert '@Tool(name = "get_order"' in (gradle_dir / "src/main/java/com/acme/orders/OrdersTools.java").read_text(encoding="utf-8")
+    assert "AiServices.builder(Assistant.class)" in (
+        gradle_dir / "src/main/java/com/acme/orders/OrdersAgent.java"
+    ).read_text(encoding="utf-8")
+    cfg_gr = yaml.safe_load((gradle_dir / ".evoloop" / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg_gr["commands"]["offline_test"] == "./gradlew test"
+    assert cfg_gr["paths"]["junit_reports_dir"] == "build/test-results/test"
+
+    # 3. Java Maven & Gradle + Micronaut (LangChain4j AiServices + Micronaut MCP tools)
+    mn_dir = tmp_path / "orders-java-micronaut"
+    scaffold_agent_mod.scaffold_agent(
+        mn_dir,
+        project_name="orders-micronaut",
+        domain="orders",
+        stack="java",
+        build_tool="gradle",
+        framework="micronaut",
+        java_package="com.acme.orders",
+        tools="get_order",
+    )
+    assert (mn_dir / "README.md").is_file()
+    assert (mn_dir / "src/main/resources/application.yml").is_file()
+    assert (mn_dir / "src/main/java/com/acme/orders/Application.java").is_file()
+    assert (mn_dir / "src/main/java/com/acme/orders/OrdersTools.java").is_file()
+    assert (mn_dir / "src/main/java/com/acme/orders/OrdersFactory.java").is_file()
+    assert (mn_dir / "src/main/java/com/acme/orders/OrdersController.java").is_file()
+    assert not (mn_dir / "src/main/java/com/acme/orders/OpenAiCompatibleRunner.java").exists()
+    mn_gradle = (mn_dir / "build.gradle").read_text(encoding="utf-8")
+    assert "id 'io.micronaut.application' version '5.0.2'" in mn_gradle
+    assert "version = '5.2.5'" in mn_gradle
+    assert "JavaVersion.toVersion('25')" in mn_gradle
+    assert "implementation 'io.micronaut.mcp:micronaut-mcp-server-java-sdk'" in mn_gradle
+    assert "micronaut-mcp-server-java-sdk:1.0.0" not in mn_gradle
+    assert "annotationProcessor 'io.micronaut.jsonschema:micronaut-json-schema-processor'" in mn_gradle
+    assert "implementation 'dev.langchain4j:langchain4j-open-ai'" in mn_gradle
+    assert "testImplementation 'org.yaml:snakeyaml'" in mn_gradle
+    assert "testRuntimeOnly 'org.junit.platform:junit-platform-launcher'" in mn_gradle
+    mn_tools = (mn_dir / "src/main/java/com/acme/orders/OrdersTools.java").read_text(encoding="utf-8")
+    assert '@io.micronaut.mcp.annotations.Tool(name = "get_order"' in mn_tools
+    assert '@dev.langchain4j.agent.tool.Tool(name = "get_order"' in mn_tools
+    mn_agent = (mn_dir / "src/main/java/com/acme/orders/OrdersAgent.java").read_text(encoding="utf-8")
+    assert "AiServices.builder(Assistant.class)" in mn_agent
+    assert "toolExecutions()" in mn_agent
+    assert "Micronaut.run" in (mn_dir / "src/main/java/com/acme/orders/Application.java").read_text(encoding="utf-8")
+    assert "@Controller(\"/api/orders\")" in (
+        mn_dir / "src/main/java/com/acme/orders/OrdersController.java"
+    ).read_text(encoding="utf-8")
+    assert "./gradlew run" in (mn_dir / "README.md").read_text(encoding="utf-8")
+    # Micronaut MCP config, default port 9000 (avoiding llama-server on 8080), & backtick-escaped URL defaults
+    mn_yml = yaml.safe_load((mn_dir / "src/main/resources/application.yml").read_text(encoding="utf-8"))
+    assert mn_yml["micronaut"]["server"]["port"] == "${SERVER_PORT:9000}"
+    assert mn_yml["micronaut"]["mcp"]["server"]["transport"] == "HTTP"
+    assert mn_yml["llm"]["base-url"] == "${LLM_BASE_URL:`http://localhost:8080/v1`}"
+    mn_readme = (mn_dir / "README.md").read_text(encoding="utf-8")
+    assert "http://localhost:9000/mcp" in mn_readme
+    assert "http://localhost:9000/api/orders/chat" in mn_readme
+    assert "http://localhost:8080/mcp" not in mn_readme
+    assert "http://localhost:8080/api/orders/chat" not in mn_readme
+    mn_factory = (mn_dir / "src/main/java/com/acme/orders/OrdersFactory.java").read_text(encoding="utf-8")
+    assert '@Value("${llm.base-url:`http://localhost:8080/v1`}")' in mn_factory
+    assert list(mn_dir.rglob("*.iml")) == []
+    cfg_mn = yaml.safe_load((mn_dir / ".evoloop" / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg_mn["project"]["framework"] == "micronaut"
+
+    mn_mvn_dir = tmp_path / "orders-java-micronaut-maven"
+    scaffold_agent_mod.scaffold_agent(
+        mn_mvn_dir,
+        project_name="orders-micronaut-mvn",
+        domain="orders",
+        stack="java",
+        build_tool="maven",
+        framework="micronaut",
+        java_package="com.acme.orders",
+        tools="get_order",
+    )
+    mn_pom = (mn_mvn_dir / "pom.xml").read_text(encoding="utf-8")
+    assert "micronaut-parent" in mn_pom
+    assert "<version>5.2.5</version>" in mn_pom
+    assert "<jdk.version>25</jdk.version>" in mn_pom
+    assert "micronaut-mcp-server-java-sdk" in mn_pom
+    assert "micronaut.mcp.version" not in mn_pom
+    assert 'combine.children="append"' in mn_pom
+    assert "micronaut-json-schema-processor" in mn_pom
+    assert "langchain4j-open-ai" in mn_pom
+    assert "mvn mn:run" in (mn_mvn_dir / "README.md").read_text(encoding="utf-8")
+
+    # 4. Java pure-JDK custom app compiles with javac and parses out-of-order tool_calls JSON cleanly
+    custom_java_dir = tmp_path / "orders-java-custom"
+    scaffold_agent_mod.scaffold_agent(
+        custom_java_dir,
+        project_name="orders-custom",
+        domain="orders",
+        stack="java",
+        build_tool="maven",
+        framework="custom",
+        java_package="com.acme.orders",
+        tools="get_order,cancel_order",
+    )
+    assert (custom_java_dir / "src/main/java/com/acme/orders/Application.java").is_file()
+    assert (custom_java_dir / "src/main/java/com/acme/orders/OpenAiCompatibleRunner.java").is_file()
+    assert "exec-maven-plugin" in (custom_java_dir / "pom.xml").read_text(encoding="utf-8")
+    javac_bin = shutil.which("javac")
+    java_bin = shutil.which("java")
+    if javac_bin and java_bin:
+        # Add a tiny smoke driver verifying out-of-order tool_calls JSON (arguments before name, type before id)
+        driver = custom_java_dir / "src/main/java/com/acme/orders/JsonSmokeDriver.java"
+        driver.write_text(
+            """package com.acme.orders;
+import java.util.concurrent.atomic.AtomicInteger;
+public class JsonSmokeDriver {
+    public static void main(String[] args) {
+        AtomicInteger step = new AtomicInteger(0);
+        OrdersAgent agent = new OrdersAgent(
+            new DefaultOrdersClient(),
+            new ConversationMemory.InMemory(),
+            "http://localhost:8080/v1",
+            "local-model",
+            "not-needed",
+            req -> {
+                if (step.getAndIncrement() == 0) {
+                    return "{\\"choices\\":[{\\"message\\":{\\"role\\":\\"assistant\\",\\"content\\":null,"
+                        + "\\"tool_calls\\":[{\\"type\\":\\"function\\",\\"function\\":{\\"arguments\\":\\"{\\\\\\"query\\\\\\":\\\\\\"ORD-42\\\\\\"}\\",\\"name\\":\\"get_order\\"},\\"id\\":\\"tc_99\\"}]}}]}";
+                }
+                return "{\\"choices\\":[{\\"message\\":{\\"role\\":\\"assistant\\",\\"content\\":\\"Order ORD-42 is ok.\\"}}]}";
+            }
+        );
+        TurnOutcome out = agent.runTurn("t1", "Check ORD-42");
+        if (out.toolCalls().size() != 1
+                || !"get_order".equals(out.toolCalls().get(0).name())
+                || !"ORD-42".equals(out.toolCalls().get(0).args().get("query"))
+                || !out.finalResponse().contains("ORD-42")) {
+            throw new AssertionError("Unexpected TurnOutcome: " + out);
+        }
+        System.out.println("JAVA_JSON_SMOKE_OK");
+    }
+}
+""",
+            encoding="utf-8",
+        )
+        java_files = [str(p) for p in sorted((custom_java_dir / "src/main/java").rglob("*.java"))]
+        out_classes = custom_java_dir / "target" / "classes"
+        out_classes.mkdir(parents=True, exist_ok=True)
+        res = subprocess.run(
+            [javac_bin, "-d", str(out_classes), *java_files],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert res.returncode == 0, f"javac failed:\n{res.stderr}"
+        run_res = subprocess.run(
+            [java_bin, "-cp", str(out_classes), "com.acme.orders.JsonSmokeDriver"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert run_res.returncode == 0, f"java smoke failed:\n{run_res.stderr}"
+        assert "JAVA_JSON_SMOKE_OK" in run_res.stdout
+
+
+def test_greenfield_non_empty_guard_dry_run_and_git_init(tmp_path: Path):
+    # Non-empty directory must be rejected unless --allow-non-empty
+    occupied = tmp_path / "existing"
+    occupied.mkdir()
+    (occupied / "main.py").write_text("print('hi')\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="evoloop-init"):
+        scaffold_agent_mod.scaffold_agent(occupied, domain="demo")
+
+    # Dry-run writes zero files
+    dry_dir = tmp_path / "dry_run_proj"
+    dry_dir.mkdir()
+    actions = scaffold_agent_mod.scaffold_agent(dry_dir, domain="demo", dry_run=True, git_init=True)
+    assert any("WOULD RUN: git init" in a for a in actions)
+    assert list(dry_dir.iterdir()) == []
+
+    # --git-init initializes a real git repo
+    git_dir = tmp_path / "git_proj"
+    rc = scaffold_agent_mod.main(
+        [
+            "--target",
+            str(git_dir),
+            "--domain",
+            "demo",
+            "--stack",
+            "python",
+            "--framework",
+            "custom",
+            "--git-init",
+        ]
+    )
+    assert rc == 0
+    assert (git_dir / ".git").is_dir()
+
+
+def test_dependency_consistency_across_all_stacks(tmp_path: Path):
+    """Verify Maven/Gradle/Python manifests across every evoloop-new stack are consistent and resolvable."""
+    maven_ns = {"m": "http://maven.apache.org/POM/4.0.0"}
+
+    def _parse_pom(path: Path) -> ET.Element:
+        return ET.fromstring(path.read_text(encoding="utf-8"))
+
+    def _pom_deps(root: ET.Element) -> dict[tuple[str, str], dict[str, str | None]]:
+        deps: dict[tuple[str, str], dict[str, str | None]] = {}
+        for dep in root.findall("./m:dependencies/m:dependency", maven_ns):
+            gid = dep.findtext("m:groupId", default="", namespaces=maven_ns)
+            aid = dep.findtext("m:artifactId", default="", namespaces=maven_ns)
+            ver = dep.findtext("m:version", default=None, namespaces=maven_ns)
+            scope = dep.findtext("m:scope", default="compile", namespaces=maven_ns)
+            deps[(gid, aid)] = {"version": ver, "scope": scope}
+        return deps
+
+    # 1. Java stacks: verify every framework in both Maven and Gradle
+    java_expectations = {
+        "micronaut": {"jdk": "25", "bom_plugins": ("io.micronaut.application",)},
+        "spring-ai": {"jdk": "17", "bom_plugins": ("io.spring.dependency-management",)},
+        "langchain4j": {"jdk": "17", "bom_plugins": ()},
+        "custom": {"jdk": "17", "bom_plugins": ()},
+    }
+
+    for fw, spec in java_expectations.items():
+        mvn_dir = tmp_path / f"java-{fw}-maven"
+        gr_dir = tmp_path / f"java-{fw}-gradle"
+        scaffold_agent_mod.scaffold_agent(
+            mvn_dir, project_name=f"demo-{fw}", domain="demo", stack="java", build_tool="maven", framework=fw
+        )
+        scaffold_agent_mod.scaffold_agent(
+            gr_dir, project_name=f"demo-{fw}", domain="demo", stack="java", build_tool="gradle", framework=fw
+        )
+
+        pom_root = _parse_pom(mvn_dir / "pom.xml")
+        pom_deps = _pom_deps(pom_root)
+        gradle_text = (gr_dir / "build.gradle").read_text(encoding="utf-8")
+
+        # Every Gradle template must include junit-platform-launcher for Gradle 9 JUnit 5 execution
+        assert "testRuntimeOnly 'org.junit.platform:junit-platform-launcher'" in gradle_text, fw
+
+        # Every Gradle dependency without an explicit version must be backed by a BOM plugin or platform(...)
+        dep_block_match = re.search(r"dependencies\s*\{(.*?)\}", gradle_text, re.DOTALL)
+        assert dep_block_match is not None, fw
+        dep_block = dep_block_match.group(1)
+        has_bom_plugin = any(p in gradle_text for p in spec["bom_plugins"])
+        platforms = re.findall(r"platform\(['\"]([^'\"]+)['\"]\)", dep_block)
+        for cfg_name, coord in re.findall(
+            r"^\s*(annotationProcessor|implementation|runtimeOnly|testImplementation|testRuntimeOnly)\s+['\"]([^'\"]+)['\"]",
+            dep_block,
+            re.MULTILINE,
+        ):
+            parts = coord.split(":")
+            assert len(parts) in (2, 3), f"{fw}: invalid coord {coord}"
+            if len(parts) == 2:
+                assert has_bom_plugin or platforms, (
+                    f"{fw}: unversioned Gradle dependency '{cfg_name} {coord}' without BOM/platform"
+                )
+                if not has_bom_plugin:
+                    gid = parts[0]
+                    if gid.startswith("org.junit"):
+                        assert any(p.startswith("org.junit:junit-bom:") for p in platforms), fw
+                    elif gid == "dev.langchain4j":
+                        assert any(p.startswith("dev.langchain4j:langchain4j-bom:") for p in platforms), fw
+
+        # SnakeYAML must be available on test compile classpath (not runtime-only) since AgenticFlowEvalTest imports it
+        if ("org.yaml", "snakeyaml") in pom_deps:
+            assert pom_deps[("org.yaml", "snakeyaml")]["scope"] in ("compile", "test"), fw
+        if "org.yaml:snakeyaml" in gradle_text:
+            assert re.search(r"testImplementation\s+'org\.yaml:snakeyaml(?::[^']+)?'", gradle_text), fw
+
+        # JDK baseline matches between Maven and Gradle
+        if fw == "micronaut":
+            assert pom_root.findtext("./m:parent/m:version", namespaces=maven_ns) == "5.2.5"
+            assert pom_root.findtext("./m:properties/m:jdk.version", namespaces=maven_ns) == "25"
+            assert pom_root.findtext("./m:properties/m:release.version", namespaces=maven_ns) == "25"
+            assert "version = '5.2.5'" in gradle_text
+            assert "JavaVersion.toVersion('25')" in gradle_text
+            # Micronaut MCP & LangChain4j must be managed by Micronaut 5 Platform BOM (no conflicting hardcoded versions)
+            assert pom_deps[("io.micronaut.mcp", "micronaut-mcp-server-java-sdk")]["version"] is None
+            assert pom_deps[("dev.langchain4j", "langchain4j")]["version"] is None
+            assert pom_deps[("dev.langchain4j", "langchain4j-open-ai")]["version"] is None
+        elif fw == "spring-ai":
+            assert pom_root.findtext("./m:parent/m:version", namespaces=maven_ns) == "3.4.5"
+            assert pom_root.findtext("./m:properties/m:spring-ai.version", namespaces=maven_ns) == "1.0.0"
+            assert pom_root.findtext("./m:properties/m:java.version", namespaces=maven_ns) == "17"
+            assert "id 'org.springframework.boot' version '3.4.5'" in gradle_text
+            assert "set('springAiVersion', '1.0.0')" in gradle_text
+            assert "JavaLanguageVersion.of(17)" in gradle_text
+        else:
+            assert pom_root.findtext("./m:properties/m:maven.compiler.release", namespaces=maven_ns) == "17"
+            assert "JavaLanguageVersion.of(17)" in gradle_text
+            assert "maven-compiler-plugin" in (mvn_dir / "pom.xml").read_text(encoding="utf-8")
+
+    # 2. Python stacks: verify valid TOML and eval dependencies cover both deepagents and custom (including openai for judge)
+    for fw in ("deepagents", "custom"):
+        py_dir = tmp_path / f"python-{fw}"
+        scaffold_agent_mod.scaffold_agent(
+            py_dir, project_name=f"demo-{fw}", domain="demo", stack="python", framework=fw
+        )
+        pyproject_data = tomllib.loads((py_dir / "pyproject.toml").read_text(encoding="utf-8"))
+        eval_deps = pyproject_data["dependency-groups"]["eval"]
+        assert any(d.startswith("agentevals") for d in eval_deps)
+        assert any(d.startswith("arize-phoenix-evals") for d in eval_deps)
+        assert any(d.startswith("openai") for d in eval_deps)
+        assert any(d.startswith("pytest>=") for d in eval_deps)
+        assert any(d.startswith("pytest-asyncio") for d in eval_deps)
+        assert any(d.startswith("pyyaml") for d in eval_deps)
+        runtime_deps = pyproject_data["project"]["dependencies"]
+        if fw == "deepagents":
+            assert any(d.startswith("deepagents") for d in runtime_deps)
+            assert any(d.startswith("langchain-openai") for d in runtime_deps)
+        else:
+            assert runtime_deps == []

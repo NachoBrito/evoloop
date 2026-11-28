@@ -10,6 +10,8 @@ Establish the binding governance rules for an agentic project before running eva
 - `.evoloop/constitution.md` — human- and agent-readable domain invariants, prompt hygiene rules, and evaluation integrity guarantees.
 - `.evoloop/config.yaml` — machine-readable paths, test commands, prompt budgets, protected paths, and circuit-breaker / approval settings consumed by all `evoloop-*` scripts.
 
+> **Journey note:** For **existing agents (brownfield)**, run `evoloop-constitution` first, followed by `evoloop-init`. For **brand-new agents from an empty folder (greenfield)**, `evoloop-new` generates `.evoloop/constitution.md` and `.evoloop/config.yaml` automatically as part of project creation — you can still re-run `evoloop-constitution` later to refine invariants or budgets.
+
 ## Workflow
 
 ### Step 1: Inspect the Target Project
