@@ -19,19 +19,27 @@ Verify that you have these tools before you start:
   - **Python:** `pyproject.toml` and [uv](https://docs.astral.sh/uv/) with Python 3.11 or newer.
   - **Java:** `pom.xml` (Maven) or `build.gradle*` (Gradle), Java Development Kit (JDK) 17 or newer, and [uv](https://docs.astral.sh/uv/) for `evoloop` helper scripts.
 - **Git** (`git --version`).
-- A local clone of `evoloop` at `$EVOLOOP_DIR`.
+- **`evoloop-cli`** (`evoloop version`). Install it once with `uv tool install evoloop-cli --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli"`. Read the [Command-Line Interface (CLI) installation guide](../../cli/README.md) for all options.
 
 ---
 
 ## Step 1: Install the `evoloop` Skills
 
-Copy the `.agents/skills/evoloop-*` bundle into your repository:
+Run `evoloop init` inside your repository to create `.agents/skills/` and install every `evoloop` skill:
 
 ```bash
 cd /path/to/your-existing-agent
-mkdir -p .agents/skills
-cp -r "$EVOLOOP_DIR/.agents/skills"/evoloop-* .agents/skills/
+evoloop init
 ```
+
+To install skills without a global CLI install, run `uvx`:
+
+```bash
+cd /path/to/your-existing-agent
+uvx --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli" evoloop init
+```
+
+`evoloop init` leaves your existing non-Evoloop skills in `.agents/skills/` unchanged.
 
 ---
 

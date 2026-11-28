@@ -26,20 +26,24 @@ Verify that you have these tools before you start:
 - **Git** (`git --version`).
 - **An OpenAI-compatible Large Language Model (LLM) endpoint** for live evaluations. Use a local server such as [`llama.cpp`](https://github.com/ggml-org/llama.cpp) (`llama-server --port 8080 --jinja`) or a remote OpenAI-compatible API.
   - When you evaluate a small local model (4B to 8B parameters), set a stronger `EVAL_JUDGE_MODEL` environment variable to reduce judge noise.
-- A local clone of this `evoloop` repository at `$EVOLOOP_DIR`.
+- **`evoloop-cli`** (`evoloop version`). Install it once with `uv tool install evoloop-cli --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli"`. Read the [Command-Line Interface (CLI) installation guide](../../cli/README.md) for all options.
 
 ---
 
-## Step 1: Create an Empty Directory and Install `evoloop` Skills
+## Step 1: Create a Project Directory and Install `evoloop` Skills
 
-Create an empty directory and copy the `evoloop-*` skill bundle into `.agents/skills/`:
+Run `evoloop init` to create the project directory and install every `evoloop` skill in `.agents/skills/`:
 
 ```bash
-mkdir my-weather-agent
+evoloop init my-weather-agent
 cd my-weather-agent
+```
 
-mkdir -p .agents/skills
-cp -r "$EVOLOOP_DIR/.agents/skills"/evoloop-* .agents/skills/
+To install skills without a global CLI install, run `uvx`:
+
+```bash
+uvx --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli" evoloop init my-weather-agent
+cd my-weather-agent
 ```
 
 ---
@@ -92,7 +96,7 @@ uv run .agents/skills/evoloop-new/scripts/scaffold_agent.py \
 
 You can choose these Java options:
 - Pass `--build-tool gradle` to use Gradle instead of Maven.
-- Pass `--framework custom` for a pure JDK 17 Command-Line Interface (CLI) application.
+- Pass `--framework custom` for a pure JDK 17 CLI application.
 - Pass `--framework spring-ai` for a Spring Boot 3 and Spring AI HTTP application.
 - Pass `--framework langchain4j` for a LangChain4j `AiServices` CLI application.
 
