@@ -3,7 +3,7 @@
 This guide walks you through adding **`evoloop`** to an **existing** Python or Java agent repository **without rewriting or overwriting your runtime code**:
 
 ```text
-Existing repo → evoloop-constitution → evoloop-init (detect & scaffold evals only) → evoloop-scenarios → evoloop-evaluate ⇄ evoloop-implement / heal
+Existing repo → evoloop-constitution → evoloop-init (detect & scaffold evals only) → evoloop-scenarios → evoloop-evaluate ⇄ evoloop-implement / evolve
 ```
 
 > **Starting from an empty folder?** Use [**How to Build a New Agent from Scratch (Greenfield)**](./new-agent-howto.md) (`evoloop-new`) instead.
@@ -40,7 +40,7 @@ Ask your coding agent to run **`evoloop-constitution`**:
 
 `evoloop-constitution` reads your existing `AGENTS.md`, `README.md`, build manifest, and agent entry point(s), then creates:
 - **`.evoloop/constitution.md`** — Your domain invariants, `system_prompt` word budget (`<= 120` words), and anti-reward-hacking rules.
-- **`.evoloop/config.yaml`** — Paths, commands, mutable vs. protected paths, and self-healing approval boundaries.
+- **`.evoloop/config.yaml`** — Paths, commands, mutable vs. protected paths, and self-evolving approval boundaries.
 
 ---
 
@@ -124,4 +124,4 @@ Once your offline tests pass 100%, follow the exact same optimization loop as gr
 1. **`evoloop-scenarios`** — Author domain scenarios in `evals/datasets/<domain>_flows.yaml` and validate with `validate_scenarios.py`.
 2. **`evoloop-evaluate`** — Run live evaluations (`--run-live-agent` / `-DrunLiveAgent=true`), produce schema-validated `parsed.json` via `parse_report.py`, triage failures into `analysis.md`, `progress.md`, and `tasks.md`, and update `evaluations/README.md`.
 3. **`evoloop-implement`** — Apply tasks section-by-section with `commit_section.py` (enforcing protected-path scope guards, offline test gate, and `Eval:` git trailers).
-4. **`evoloop-heal`** — Optionally automate bounded iterations with fresh subagent dispatch, circuit breakers, and mandatory human approval before changing scenarios or evaluators.
+4. **`evoloop-evolve`** — Optionally automate bounded iterations with fresh subagent dispatch, circuit breakers, and mandatory human approval before changing scenarios or evaluators.

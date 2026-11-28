@@ -113,4 +113,4 @@ Run the standard Day-1 verification steps (or pass `--git-init --verify` to `sca
 Once the offline gate passes 100%, guide the user to:
 1. **`evoloop-scenarios`** — Expand `evals/datasets/<domain>_flows.yaml` across happy path, input validation, multi-turn, error recovery, edge cases, and scope adherence.
 2. **`evoloop-evaluate`** — Run the baseline live evaluation against an OpenAI-compatible LLM endpoint.
-3. **`evoloop-implement`** / **`evoloop-heal`** — Iterate toward 100% pass rate with traceable commits and circuit-breaker safeguards.
+3. **`evoloop-implement`** / **`evoloop-evolve`** — Iterate toward 100% pass rate with traceable commits and circuit-breaker safeguards.

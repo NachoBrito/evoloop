@@ -34,7 +34,7 @@ Read `templates/scenario_schema.md` for the full YAML schema. Follow these rules
 
 1. Read `.evoloop/constitution.md`, `.evoloop/config.yaml`, `AGENTS.md`, `evals/fakes.py`, and `evals/harness.py` (to inspect `DOMAIN_TOOLS` and supported `fake_client` modes).
 2. Draft or update the YAML dataset at the path configured in `.evoloop/config.yaml` (`paths.dataset`).
-   - **Important:** If `.evoloop/.heal-lock` is active, DO NOT modify existing scenarios without explicit user approval!
+   - **Important:** If `.evoloop/.evolve-lock` is active, DO NOT modify existing scenarios without explicit user approval!
 3. Run the deterministic schema & anti-pattern validator:
    ```bash
    uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \

@@ -1,13 +1,13 @@
-# Evoloop — Agentic Flow Evaluation & Self-Healing Skill Suite
+# Evoloop — Agentic Flow Evaluation & Self-Evolving Skill Suite
 
 **Evoloop** is a Spec Kit–inspired, cross-agent `.agents/skills/` bundle that automates evaluation-driven agentic flow development across **two clear user journeys**:
 
 ```text
 1. New Agent from Scratch (Greenfield):
-   evoloop-new ────────────────────────────────► scenarios → evaluate ⇄ implement (or heal)
+   evoloop-new ────────────────────────────────► scenarios → evaluate ⇄ implement (or evolve)
 
 2. Existing Agent Repository (Brownfield):
-   constitution → init (non-destructive) ──────► scenarios → evaluate ⇄ implement (or heal)
+   constitution → init (non-destructive) ──────► scenarios → evaluate ⇄ implement (or evolve)
 ```
 
 It codifies the repeatable **Evaluate → Analyze → Compare Progress → Propose Tasks → Implement (Traceable Commits) → Re-Evaluate** methodology documented in [contrib/evaluations/HOWTO.md](./contrib/evaluations/HOWTO.md) and [contrib/project-analysis.md](./contrib/project-analysis.md), with native multi-language support for **Python** (`uv` + `pytest`) and **Java** (`Maven`/`Gradle` + JUnit 5).
@@ -24,7 +24,7 @@ It codifies the repeatable **Evaluate → Analyze → Compare Progress → Propo
 | **`evoloop-scenarios`** | Both | Authors and validates YAML flow scenarios under `evals/datasets/` (enforcing factual tokens, `turn_assertions`, and anti-hallucination checks). | `validate_scenarios.py` |
 | **`evoloop-evaluate`** | Both | Runs native live/judge evals (`pytest`, JUnit 5, or JSON), saves raw output to `evaluations/<ts>/report`, validates `parsed.json` (v1.0), generates `analysis.md`, `progress.md`, `tasks.md`, and updates `evaluations/README.md`. | `parse_report.py`, `parse_pytest_report.py`, `parse_junit_report.py`, `validate_parsed_report.py`, `update_eval_index.py` |
 | **`evoloop-implement`** | Both | Executes `tasks.md` section-by-section with offline test gate, protected-path scope guard, and atomic commits carrying `Eval: evaluations/<ts>/analysis.md` trailers. | `check_scope.py`, `commit_section.py` |
-| **`evoloop-heal`** | Both | Bounded self-healing orchestrator with fresh subagent dispatch per phase, circuit breakers (max iterations, regression, oscillation, judge-only audit), and mandatory human approval for Scenario and Evaluator changes. | `heal_state.py` |
+| **`evoloop-evolve`** | Both | Bounded self-evolving orchestrator with fresh subagent dispatch per phase, circuit breakers (max iterations, regression, oscillation, judge-only audit), and mandatory human approval for Scenario and Evaluator changes. | `evolve_state.py` |
 
 ---
 
@@ -32,7 +32,7 @@ It codifies the repeatable **Evaluate → Analyze → Compare Progress → Propo
 
 Choose the guide that matches your starting point:
 
-- [**Creating a New Agent from Scratch (Greenfield)**](./docs/guides/new-agent-howto.md) — Start from an empty folder with `evoloop-new` (Python or Java) and walk through the full evaluation & self-healing loop.
+- [**Creating a New Agent from Scratch (Greenfield)**](./docs/guides/new-agent-howto.md) — Start from an empty folder with `evoloop-new` (Python or Java) and walk through the full evaluation & self-evolving loop.
 - [**Adopting Evoloop in an Existing Agent (Brownfield)**](./docs/guides/existing-agent-howto.md) — Inspect an existing Python or Java agent repo with `evoloop-constitution` + `evoloop-init` without overwriting runtime code.
 - [**Multi-Language Support & Adding New Stacks**](./docs/guides/adding-language-support.md) — Native Python (`pytest`) & Java (JUnit 5 / JUnit XML) support, the `parsed.json` v1.0 schema, and how to add brownfield & greenfield templates for new languages.
 

@@ -327,7 +327,7 @@ def _persist_stack_config(
         cfg = {
             "version": 1,
             "budgets": {"max_system_prompt_words": 120, "default_max_tool_calls": 4},
-            "heal": {
+            "evolve": {
                 "execution_mode": "subagent",
                 "max_iterations": 4,
                 "run_judge": True,

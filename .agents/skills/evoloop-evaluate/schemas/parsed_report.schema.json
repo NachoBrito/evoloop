@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://evoloop.dev/schemas/parsed-report.schema.json",
   "title": "Evoloop Parsed Evaluation Report",
-  "description": "Stack-agnostic evaluation metrics and per-case failure details consumed by evoloop-evaluate, update_eval_index.py, and evoloop-heal.",
+  "description": "Stack-agnostic evaluation metrics and per-case failure details consumed by evoloop-evaluate, update_eval_index.py, and evoloop-evolve.",
   "type": "object",
   "required": [
     "schema_version",

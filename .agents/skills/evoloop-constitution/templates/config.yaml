@@ -41,7 +41,7 @@ governance:
   evaluator_paths:
     - "evals/evaluators/**"
 
-heal:
+evolve:
   execution_mode: "subagent"              # subagent (default) | inline
   max_iterations: 4
   run_judge: true

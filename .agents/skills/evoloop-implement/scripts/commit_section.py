@@ -33,7 +33,7 @@ def main(argv: list[str] | None = None) -> int:
 
     repo = args.repo.resolve()
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8")) if args.config.is_file() else {}
-    heal_lock = (repo / ".evoloop" / ".heal-lock").exists()
+    evolve_lock = (repo / ".evoloop" / ".evolve-lock").exists()
 
     try:
         staged = _git_changed_files(repo, include_working_tree=False)
@@ -48,7 +48,7 @@ def main(argv: list[str] | None = None) -> int:
     scope = check_scope(
         staged,
         config=cfg,
-        heal_lock_active=heal_lock,
+        evolve_lock_active=evolve_lock,
         allow_scenario_edits=args.allow_scenario_edits,
         allow_evaluator_edits=args.allow_evaluator_edits,
     )

@@ -56,8 +56,8 @@ index_mod = _load_module(
 scope_mod = _load_module(
     "check_scope", SKILLS_ROOT / "evoloop-implement" / "scripts" / "check_scope.py"
 )
-heal_mod = _load_module(
-    "heal_state", SKILLS_ROOT / "evoloop-heal" / "scripts" / "heal_state.py"
+evolve_mod = _load_module(
+    "evolve_state", SKILLS_ROOT / "evoloop-evolve" / "scripts" / "evolve_state.py"
 )
 
 
@@ -236,7 +236,7 @@ def test_check_scope_blocks_scenarios_and_evaluators_by_default():
     assert res_approved["allowed"] is True
 
 
-def test_heal_state_circuit_breakers_and_approval_gates():
+def test_evolve_state_circuit_breakers_and_approval_gates():
     base_state = {
         "config": {
             "max_iterations": 5,
@@ -264,10 +264,10 @@ def test_heal_state_circuit_breakers_and_approval_gates():
         }
 
     # 1. Approval required for scenario tasks
-    tasks_scen = heal_mod.inspect_tasks_markdown(
+    tasks_scen = evolve_mod.inspect_tasks_markdown(
         "## 1. Code Fixes\n- [x] None\n## 2. Skill Updates\n- [x] None\n## 3. Scenario Updates\n- [ ] Fix synonym list\n"
     )
-    _, payload = heal_mod.evaluate_state(
+    _, payload = evolve_mod.evaluate_state(
         base_state,
         report=_report(1, 10, {"a": "PASS", "b": "FAIL"}),
         tasks_info=tasks_scen,
@@ -277,10 +277,10 @@ def test_heal_state_circuit_breakers_and_approval_gates():
     assert payload["decision"] == "APPROVAL_REQUIRED_SCENARIO"
 
     # 2. Approval required for evaluator tasks + judge-only advisory
-    tasks_eval = heal_mod.inspect_tasks_markdown(
+    tasks_eval = evolve_mod.inspect_tasks_markdown(
         "## 1. Code Fixes\n- [ ] [REQUIRES APPROVAL: EVALUATOR] Fix evals/evaluators/llm_judge.py\n## 2. Skill Updates\n- [x] None\n## 3. Scenario Updates\n- [x] None\n"
     )
-    _, payload = heal_mod.evaluate_state(
+    _, payload = evolve_mod.evaluate_state(
         base_state,
         report=_report(1, 11, {"a": "PASS", "b": "FAIL"}, judge_only=["b"]),
         tasks_info=tasks_eval,
@@ -292,15 +292,15 @@ def test_heal_state_circuit_breakers_and_approval_gates():
 
     # 3. Unrecovered regression over 2 consecutive drops
     no_approval_tasks = {"code": ["Fix prompt"], "skill": [], "scenario": [], "evaluator_approval": []}
-    s1, p1 = heal_mod.evaluate_state(
+    s1, p1 = evolve_mod.evaluate_state(
         base_state, report=_report(2, 11, {"a": "PASS", "b": "PASS"}), tasks_info=no_approval_tasks, timestamp="t1", git_head="best_sha"
     )
     assert p1["decision"] == "CONTINUE"
-    s2, p2 = heal_mod.evaluate_state(
+    s2, p2 = evolve_mod.evaluate_state(
         s1, report=_report(1, 9, {"a": "PASS", "b": "FAIL"}), tasks_info=no_approval_tasks, timestamp="t2", git_head="drop1"
     )
     assert p2["decision"] == "CONTINUE"
-    s3, p3 = heal_mod.evaluate_state(
+    s3, p3 = evolve_mod.evaluate_state(
         s2, report=_report(1, 8, {"a": "PASS", "b": "FAIL"}), tasks_info=no_approval_tasks, timestamp="t3", git_head="drop2"
     )
     assert p3["decision"] == "UNRECOVERED_REGRESSION"
@@ -309,7 +309,7 @@ def test_heal_state_circuit_breakers_and_approval_gates():
     # 4. Oscillation detection (PASS -> FAIL -> PASS -> FAIL)
     st = {**base_state, "config": {**base_state["config"], "stop_on_unrecovered_regression": False}}
     for i, b_status in enumerate(["PASS", "FAIL", "PASS", "FAIL"], start=1):
-        st, p = heal_mod.evaluate_state(
+        st, p = evolve_mod.evaluate_state(
             st,
             report=_report(1, 10, {"a": "FAIL", "b": b_status}),
             tasks_info=no_approval_tasks,
@@ -319,7 +319,7 @@ def test_heal_state_circuit_breakers_and_approval_gates():
     assert p["decision"] == "OSCILLATION_DETECTED"
 
     # 5. Goal reached
-    _, p_goal = heal_mod.evaluate_state(
+    _, p_goal = evolve_mod.evaluate_state(
         base_state,
         report=_report(2, 12, {"a": "PASS", "b": "PASS"}),
         tasks_info=no_approval_tasks,

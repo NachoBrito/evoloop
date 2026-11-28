@@ -11,7 +11,7 @@ Apply tasks from the latest (or specified) `evaluations/<timestamp>/tasks.md` sa
 
 ### Step 1: Load Context & Verify Governance
 1. Read `.evoloop/constitution.md`, `.evoloop/config.yaml`, and the target `evaluations/<ts>/tasks.md`.
-2. Check whether `.evoloop/.heal-lock` exists (indicating automated self-healing mode).
+2. Check whether `.evoloop/.evolve-lock` exists (indicating automated self-evolving mode).
 3. Identify active (`- [ ]`) tasks in each section:
    - **Section 1: Code Fixes** (note any `[REQUIRES APPROVAL: EVALUATOR]` items targeting `evals/evaluators/**`)
    - **Section 2: Skill & Agent Memory Updates** (`AGENTS.md`, `skills/**`)

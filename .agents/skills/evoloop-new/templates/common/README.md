@@ -79,4 +79,4 @@ __LIVE_EVAL_JUDGE_CMD__
 1. **Implement production backend calls:** Replace the stub logic in `__CLIENT_FILE__` with real service/API calls and populate realistic deterministic fixtures in `__FAKES_FILE__`.
 2. **Expand scenarios (`evoloop-scenarios`):** Grow `evals/datasets/__DOMAIN___flows.yaml` across happy path, input validation, multi-turn, error recovery, edge cases, and scope adherence.
 3. **Run baseline evaluation (`evoloop-evaluate`):** Capture raw output to `evaluations/<ts>/report`, generate schema-validated `parsed.json`, `analysis.md`, and `tasks.md`.
-4. **Iterate safely (`evoloop-implement` / `evoloop-heal`):** Fix failures with traceable commits (`Eval:` trailers) and circuit-breaker safeguards.
+4. **Iterate safely (`evoloop-implement` / `evoloop-evolve`):** Fix failures with traceable commits (`Eval:` trailers) and circuit-breaker safeguards.

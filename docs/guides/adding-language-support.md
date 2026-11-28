@@ -1,6 +1,6 @@
 # Multi-Language Support & Adding New Stacks
 
-Evoloop separates **language-native test execution** from **stack-agnostic evaluation governance**. Any language stack (Python, Java, TypeScript, Go, Rust, etc.) integrates with `evoloop-evaluate`, `evoloop-implement`, and `evoloop-heal` through a single fixed contract: **`parsed.json` (v1.0)**.
+Evoloop separates **language-native test execution** from **stack-agnostic evaluation governance**. Any language stack (Python, Java, TypeScript, Go, Rust, etc.) integrates with `evoloop-evaluate`, `evoloop-implement`, and `evoloop-evolve` through a single fixed contract: **`parsed.json` (v1.0)**.
 
 ---
 
@@ -17,7 +17,7 @@ evaluations/<timestamp>/parsed.json
         │
         ├──► evoloop-evaluate (analysis.md, progress.md, tasks.md)
         ├──► update_eval_index.py (evaluations/README.md)
-        └──► evoloop-heal / heal_state.py (circuit breakers & approval gates)
+        └──► evoloop-evolve / evolve_state.py (circuit breakers & approval gates)
 ```
 
 ### Built-In Stacks

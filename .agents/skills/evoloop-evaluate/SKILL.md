@@ -9,7 +9,7 @@ Execute the configured native evaluation suite, preserve unmodified raw output, 
 
 ## The `parsed.json` Contract (v1.0)
 
-All downstream tools (`update_eval_index.py`, `heal_state.py`, and report templates) consume `evaluations/<ts>/parsed.json` validated against `schemas/parsed_report.schema.json`. Never invent ad-hoc JSON keys or hand-count metrics — always generate and validate `parsed.json` via `scripts/parse_report.py`.
+All downstream tools (`update_eval_index.py`, `evolve_state.py`, and report templates) consume `evaluations/<ts>/parsed.json` validated against `schemas/parsed_report.schema.json`. Never invent ad-hoc JSON keys or hand-count metrics — always generate and validate `parsed.json` via `scripts/parse_report.py`.
 
 ## Workflow
 

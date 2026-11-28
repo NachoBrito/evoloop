@@ -3,7 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["pyyaml>=6.0"]
 # ///
-"""State machine and circuit-breaker controller for evoloop-heal."""
+"""State machine and circuit-breaker controller for evoloop-evolve."""
 
 from __future__ import annotations
 
@@ -230,10 +230,10 @@ def evaluate_state(
 
 def _state_paths(repo: Path) -> tuple[Path, Path]:
     base = repo / ".evoloop"
-    return base / ".heal-lock", base / ".heal-state.json"
+    return base / ".evolve-lock", base / ".evolve-state.json"
 
 
-def _load_heal_config(config_path: Path) -> dict[str, Any]:
+def _load_evolve_config(config_path: Path) -> dict[str, Any]:
     defaults = {
         "max_iterations": 4,
         "require_approval_for_scenarios": True,
@@ -243,15 +243,15 @@ def _load_heal_config(config_path: Path) -> dict[str, Any]:
     }
     if config_path.is_file():
         raw = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
-        defaults.update(raw.get("heal") or {})
+        defaults.update(raw.get("evolve") or raw.get("heal") or {})
     return defaults
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Manage evoloop-heal lock and circuit-breaker state.")
+    parser = argparse.ArgumentParser(description="Manage evoloop-evolve lock and circuit-breaker state.")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_start = sub.add_parser("start", help="Initialize heal state and create .heal-lock.")
+    p_start = sub.add_parser("start", help="Initialize evolve state and create .evolve-lock.")
     p_start.add_argument("--repo", type=Path, default=Path("."))
     p_start.add_argument("--config", type=Path, default=Path(".evoloop/config.yaml"))
     p_start.add_argument("--max-iterations", type=int, default=None)
@@ -265,37 +265,37 @@ def main(argv: list[str] | None = None) -> int:
     p_rec.add_argument("--tasks", type=Path, required=True)
     p_rec.add_argument("--edited-files", nargs="*", default=[])
 
-    p_status = sub.add_parser("status", help="Show current heal state.")
+    p_status = sub.add_parser("status", help="Show current evolve state.")
     p_status.add_argument("--repo", type=Path, default=Path("."))
 
-    p_stop = sub.add_parser("stop", help="Remove .heal-lock and close heal session.")
+    p_stop = sub.add_parser("stop", help="Remove .evolve-lock and close evolve session.")
     p_stop.add_argument("--repo", type=Path, default=Path("."))
 
     args = parser.parse_args(argv)
     lock_path, state_path = _state_paths(args.repo)
 
     if args.cmd == "start":
-        heal_cfg = _load_heal_config(args.config)
+        evolve_cfg = _load_evolve_config(args.config)
         if args.max_iterations is not None:
-            heal_cfg["max_iterations"] = args.max_iterations
+            evolve_cfg["max_iterations"] = args.max_iterations
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         now = datetime.now(timezone.utc).isoformat()
         lock_path.write_text(f"started_at={now}\n", encoding="utf-8")
         state = {
             "started_at": now,
-            "config": heal_cfg,
+            "config": evolve_cfg,
             "best": None,
             "last_iteration_regressed": False,
             "history": [],
             "last_decision": None,
         }
         state_path.write_text(json.dumps(state, indent=2) + "\n", encoding="utf-8")
-        print(json.dumps({"status": "started", "lock": str(lock_path), "config": heal_cfg}, indent=2))
+        print(json.dumps({"status": "started", "lock": str(lock_path), "config": evolve_cfg}, indent=2))
         return 0
 
     if args.cmd == "record":
         if not state_path.is_file():
-            print("ERROR: No active heal state. Run `heal_state.py start` first.", file=sys.stderr)
+            print("ERROR: No active evolve state. Run `evolve_state.py start` first.", file=sys.stderr)
             return 2
         state = json.loads(state_path.read_text(encoding="utf-8"))
         report = json.loads(args.report_json.read_text(encoding="utf-8"))

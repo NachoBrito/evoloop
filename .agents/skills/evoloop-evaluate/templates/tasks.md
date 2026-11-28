@@ -28,7 +28,7 @@ Synthesized from [analysis.md](./analysis.md) and [progress.md](./progress.md) (
 
 ## 3. Scenario Updates
 
-<!-- PROTECTED IN HEAL MODE: Any active `- [ ]` item here triggers mandatory human approval
+<!-- PROTECTED IN EVOLVE MODE: Any active `- [ ]` item here triggers mandatory human approval
      with raw `report` evidence and the exact proposed YAML diff before editing. -->
 
 - [x] **No scenario changes required:** `<Rationale>`

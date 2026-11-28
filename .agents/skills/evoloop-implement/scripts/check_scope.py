@@ -61,30 +61,30 @@ def check_scope(
     changed_files: list[str],
     *,
     config: dict[str, Any] | None = None,
-    heal_lock_active: bool = False,
+    evolve_lock_active: bool = False,
     allow_scenario_edits: bool = False,
     allow_evaluator_edits: bool = False,
 ) -> dict[str, Any]:
     """Validate changed file paths against protected_paths and evaluator_paths."""
     cfg = config or {}
     gov = cfg.get("governance") or {}
-    heal_cfg = cfg.get("heal") or {}
+    evolve_cfg = cfg.get("evolve") or cfg.get("heal") or {}
 
     protected_patterns = list(gov.get("protected_paths") or DEFAULT_PROTECTED)
     evaluator_patterns = list(gov.get("evaluator_paths") or DEFAULT_EVALUATORS)
 
-    require_scenario_approval = bool(heal_cfg.get("require_approval_for_scenarios", True))
-    require_evaluator_approval = bool(heal_cfg.get("require_approval_for_evaluators", True))
+    require_scenario_approval = bool(evolve_cfg.get("require_approval_for_scenarios", True))
+    require_evaluator_approval = bool(evolve_cfg.get("require_approval_for_evaluators", True))
 
     blocked_scenarios: list[str] = []
     blocked_evaluators: list[str] = []
 
     for f in changed_files:
         if _matches_any(f, protected_patterns):
-            if (require_scenario_approval or heal_lock_active) and not allow_scenario_edits:
+            if (require_scenario_approval or evolve_lock_active) and not allow_scenario_edits:
                 blocked_scenarios.append(f)
         if _matches_any(f, evaluator_patterns):
-            if (require_evaluator_approval or heal_lock_active) and not allow_evaluator_edits:
+            if (require_evaluator_approval or evolve_lock_active) and not allow_evaluator_edits:
                 blocked_evaluators.append(f)
 
     violations: list[str] = []
@@ -99,7 +99,7 @@ def check_scope(
 
     return {
         "allowed": len(violations) == 0,
-        "heal_lock_active": heal_lock_active,
+        "evolve_lock_active": evolve_lock_active,
         "changed_files": changed_files,
         "blocked_scenarios": blocked_scenarios,
         "blocked_evaluators": blocked_evaluators,
@@ -119,7 +119,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8")) if args.config.is_file() else {}
-    heal_lock = (args.repo / ".evoloop" / ".heal-lock").exists()
+    evolve_lock = (args.repo / ".evoloop" / ".evolve-lock").exists()
 
     if args.files is not None:
         changed = list(args.files)
@@ -133,7 +133,7 @@ def main(argv: list[str] | None = None) -> int:
     result = check_scope(
         changed,
         config=cfg,
-        heal_lock_active=heal_lock,
+        evolve_lock_active=evolve_lock,
         allow_scenario_edits=args.allow_scenario_edits,
         allow_evaluator_edits=args.allow_evaluator_edits,
     )

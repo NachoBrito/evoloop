@@ -13,8 +13,8 @@ target/
 *.class
 
 # Evoloop transient state
-.evoloop/.heal-lock
-.evoloop/.heal-state.json
+.evoloop/.evolve-lock
+.evoloop/.evolve-state.json
 
 # OS / Editor
 .DS_Store

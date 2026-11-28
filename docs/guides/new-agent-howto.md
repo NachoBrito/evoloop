@@ -3,7 +3,7 @@
 This step-by-step guide walks you through creating a brand-new, evaluation-ready agent project **starting from an empty folder** using **`evoloop-new`**:
 
 ```text
-Empty folder → evoloop-new → evoloop-scenarios → evoloop-evaluate ⇄ evoloop-implement (or evoloop-heal)
+Empty folder → evoloop-new → evoloop-scenarios → evoloop-evaluate ⇄ evoloop-implement (or evoloop-evolve)
 ```
 
 > **Already have an existing agent repository?** Follow [**Adopting Evoloop in an Existing Agent (Brownfield)**](./existing-agent-howto.md) instead (`evoloop-constitution` → `evoloop-init`), which inspects your codebase without overwriting runtime code.
@@ -237,13 +237,13 @@ uv run .agents/skills/evoloop-implement/scripts/commit_section.py \
 
 ---
 
-## Step 8: Automate the Loop with Self-Healing Mode (`evoloop-heal`)
+## Step 8: Automate the Loop with Evolve Mode (`evoloop-evolve`)
 
-Once your baseline is established, let **`evoloop-heal`** iterate automatically:
+Once your baseline is established, let **`evoloop-evolve`** iterate automatically:
 
-> *"Run `evoloop-heal` with up to 4 iterations to optimize the weather agent toward 100%."*
+> *"Run `evoloop-evolve` with up to 4 iterations to optimize the weather agent toward 100%."*
 
-`evoloop-heal` protects the loop with fresh subagent dispatch per phase, `.evoloop/.heal-lock`, circuit breakers (`GOAL_REACHED`, `UNRECOVERED_REGRESSION`, `OSCILLATION_DETECTED`, `MAX_ITERATIONS_REACHED`, `JUDGE_ONLY_AUDIT`), and mandatory human approval before modifying scenarios or evaluators.
+`evoloop-evolve` protects the loop with fresh subagent dispatch per phase, `.evoloop/.evolve-lock`, circuit breakers (`GOAL_REACHED`, `UNRECOVERED_REGRESSION`, `OSCILLATION_DETECTED`, `MAX_ITERATIONS_REACHED`, `JUDGE_ONLY_AUDIT`), and mandatory human approval before modifying scenarios or evaluators.
 
 ---
 

@@ -50,16 +50,16 @@ evaluations/
 
 | Skill | Spec Kit Analog | Purpose & Key Mechanics |
 | :--- | :--- | :--- |
-| **`evoloop-constitution`** | `/speckit.constitution` | Interviews the user (or inspects `AGENTS.md` / `README.md`) to generate `.evoloop/constitution.md`. Encodes **domain invariants** (e.g., never hallucinate tool outputs, scope boundaries), **prompt hygiene rules** (compact system prompt budget, no ambiguous "either/or" rules), and **evaluation integrity rules** (scenarios are immutable during automated healing; never weaken assertions to mask agent bugs). |
+| **`evoloop-constitution`** | `/speckit.constitution` | Interviews the user (or inspects `AGENTS.md` / `README.md`) to generate `.evoloop/constitution.md`. Encodes **domain invariants** (e.g., never hallucinate tool outputs, scope boundaries), **prompt hygiene rules** (compact system prompt budget, no ambiguous "either/or" rules), and **evaluation integrity rules** (scenarios are immutable during automated evolution; never weaken assertions to mask agent bugs). |
 | **`evoloop-init`** | `/speckit.init` | Verifies `uv` and `pyproject.toml`, adds `[dependency-groups].eval` dependencies and `[tool.pytest.ini_options]`, and scaffolds `evals/`, `tests/`, and `evaluations/README.md` from templates. Separates **generic core** (trajectory slicing, deterministic evaluators, judge scaffolding, pytest flags) from **domain adapters** (agent factory hook, `DOMAIN_TOOLS`, fake client protocol, arg normalizers, judge persona). Runs `uv sync --group eval && uv run pytest` to verify offline tests pass immediately. |
 | **`evoloop-scenarios`** | `/speckit.specify` | Translates user requirements, edge cases, and rules from `AGENTS.md` into standardized YAML scenarios under `evals/datasets/`. Enforces lessons from Runs 1–10 automatically: factual tokens only in `grounded_any_of` (no brittle synonym lists), `forbidden_substrings` for anti-hallucination, `turn_assertions` for multi-turn flows, and deterministic `rubric_criteria`. Runs a **schema validation script** and verifies referenced tools/fixtures exist in `fakes.py`. |
 | **`evoloop-evaluate`** | *(new)* | Runs `uv run pytest tests/test_agentic_flows.py --run-live-agent [--run-judge]`, captures raw stdout to `evaluations/<ts>/report`, and produces: (1) `analysis.md` with structured metrics and **4-bucket triage** (Agent/Harness Code, Evaluator/Judge Bug, Skill/Memory Gap, Scenario Issue), (2) `progress.md` diffing against the prior run and grading each commit since the previous `HEAD`, (3) `tasks.md` strictly grouped into **Harness/Code Changes**, **Skill/Memory Changes**, and **Scenario Fixes**, and (4) an updated row in `evaluations/README.md`. |
 | **`evoloop-implement`** | `/speckit.implement` | Reads the latest (or specified) `evaluations/<ts>/tasks.md`, applies changes group-by-group, adds/updates offline unit tests in `tests/test_eval_framework.py` for any harness/evaluator change, runs `uv run pytest` (offline gate), makes **one atomic commit per group** with trailer `Eval: evaluations/<ts>/analysis.md`, and checks off `[x]` items in `tasks.md`. |
-| **`evoloop-heal`** | *(new)* | Orchestrates the iterative loop: `evaluate` → check stop/approval gates → `implement` → re-`evaluate`, bounded by strict safeguards (detailed in Section 3). |
+| **`evoloop-evolve`** | *(new)* | Orchestrates the iterative loop: `evaluate` → check stop/approval gates → `implement` → re-`evaluate`, bounded by strict safeguards (detailed in Section 3). |
 
 ---
 
-## 3. Safeguards for Self-Healing Mode (`evoloop-heal`)
+## 3. Safeguards for Self-Evolving Mode (`evoloop-evolve`)
 
 Relying solely on prompt instructions ("do not edit scenarios") is insufficient—LLMs under optimization pressure can rationalize weakening tests (*reward hacking*). Effective governance requires **defense-in-depth**: constitutional rules, deterministic scripts/hooks, and state-machine circuit breakers.
 
@@ -86,19 +86,19 @@ Enforce scenario immutability mechanically rather than via instructions alone:
    - `mutable_paths`: `src/**`, `skills/**`, `AGENTS.md`, `evals/evaluators/**`, `evals/harness.py`
    - `protected_paths`: `evals/datasets/**` (and optionally `tests/test_agentic_flows.py` assertion logic)
 2. **Deterministic Guard Script / Git Hook:**
-   - Before `evoloop-implement` commits in `heal` mode, run a bundled script (e.g., `scripts/check_scope.py`) that inspects `git diff --cached --name-only` (and the working tree) against `protected_paths`.
+   - Before `evoloop-implement` commits in `evolve` mode, run a bundled script (e.g., `scripts/check_scope.py`) that inspects `git diff --cached --name-only` (and the working tree) against `protected_paths`.
    - If any protected path is modified without an explicit `--allow-scenario-edits` flag (only passed after explicit user approval), the script exits non-zero and blocks the commit.
-   - *(Optional, in Antigravity)* A `PreToolUse` hook can block `edit_file` / `write_file` on `evals/datasets/**` whenever a `.evoloop/.heal-lock` file is active.
+   - *(Optional, in Antigravity)* A `PreToolUse` hook can block `edit_file` / `write_file` on `evals/datasets/**` whenever a `.evoloop/.evolve-lock` file is active.
 3. **Evaluator Hardening Guard:**
    - An agent blocked from editing `evals/datasets/*.yaml` could instead weaken `evals/evaluators/deterministic.py` or `evals/evaluators/llm_judge.py`.
-   - Mitigation: Require an offline unit test in `tests/test_eval_framework.py` proving a concrete evaluator bug (e.g., empty response handling, turn-boundary miscount), and optionally require human approval for evaluator edits in `heal` mode as well.
+   - Mitigation: Require an offline unit test in `tests/test_eval_framework.py` proving a concrete evaluator bug (e.g., empty response handling, turn-boundary miscount), and optionally require human approval for evaluator edits in `evolve` mode as well.
 
 ### C. Stopping for Human Approval on Scenario Issues
 
 When `evoloop-evaluate` produces `tasks.md`:
 
 1. If **Section 3 (Scenario Fixes)** contains any active `- [ ]` task:
-   - `evoloop-heal` **halts immediately** before applying Section 3 (configurable: either halt before *all* tasks in that iteration, or execute safe Code/Skill tasks first and pause before Scenario Fixes).
+   - `evoloop-evolve` **halts immediately** before applying Section 3 (configurable: either halt before *all* tasks in that iteration, or execute safe Code/Skill tasks first and pause before Scenario Fixes).
    - It presents a structured approval request to the user:
      - Which scenario and evaluator failed
      - Evidence from `report` demonstrating why it is a scenario defect (e.g., brittle synonym list, contradiction with `AGENTS.md`) rather than an agent bug
@@ -120,7 +120,7 @@ When `evoloop-evaluate` produces `tasks.md`:
 
 - **Maintenance surface:** Keeping `init` templates compatible with evolving upstream APIs (`deepagents`, `langchain`, `agentevals`, `arize-phoenix-evals`, `pytest-asyncio`) requires ongoing care.
 - **Process overhead for tiny prototypes:** Full analysis + progress + tasks + grouped commits per cycle can feel heavy during early exploratory prototyping before an agent's tool surface stabilizes.
-- **Slow feedback loops with local LLMs:** Running 10 scenarios with `--run-judge` took ~7–10 minutes per run in this project; a 5-iteration `heal` loop takes ~40–50 minutes. Supporting targeted inner-loop runs (`-k <case_id>`) before full-suite verification will be important.
+- **Slow feedback loops with local LLMs:** Running 10 scenarios with `--run-judge` took ~7–10 minutes per run in this project; a 5-iteration `evolve` loop takes ~40–50 minutes. Supporting targeted inner-loop runs (`-k <case_id>`) before full-suite verification will be important.
 
 ### Key Engineering Challenges
 
@@ -128,11 +128,11 @@ When `evoloop-evaluate` produces `tasks.md`:
    - The current [evals/harness.py](../evals/harness.py) is tightly coupled to `deepagents` / LangChain messages (`AIMessage`, `HumanMessage`, `ToolMessage`, `agent.ainvoke(..., config={"configurable": {"thread_id": ...}})`).
    - *Decision needed:* Target LangChain/`deepagents` first with a clean adapter boundary, or build a framework-agnostic adapter interface from day one.
 2. **LLM Non-Determinism & Flakiness:**
-   - Local 4B–8B models can pass a scenario on Run N and fail on Run N+1 with zero code changes, causing `evoloop-heal` to chase ghost failures and overfit prompts.
+   - Local 4B–8B models can pass a scenario on Run N and fail on Run N+1 with zero code changes, causing `evoloop-evolve` to chase ghost failures and overfit prompts.
    - *Mitigation:* Support `pass@k` or a single targeted re-run of newly failing cases before diagnosing.
 3. **LLM-as-a-Judge Self-Bias & Reliability:**
    - Using the same small local model as both agent and judge (the default fallback in [evals/evaluators/llm_judge.py](../evals/evaluators/llm_judge.py)) can yield noisy verdicts. `evoloop-constitution` and `evoloop-init` should recommend a separate, stronger `EVAL_JUDGE_MODEL` when available.
-4. **Context Window Rot in Long `heal` Loops:**
+4. **Context Window Rot in Long `evolve` Loops:**
    - Running 4–5 full cycles in one conversation fills the context window with raw pytest logs.
    - *Mitigation:* Read structured summaries (`analysis.md`, `progress.md`, `tasks.md`) rather than keeping full `report` logs in memory, or dispatch each iteration to a fresh subagent.
 5. **Distinguishing "Evaluator Bug" from "Reward Hacking":**
@@ -150,7 +150,7 @@ When `evoloop-evaluate` produces `tasks.md`:
 3. **Phase 3 — Evaluation & Execution Skills (`evaluate`, `implement`)**
    - Build deterministic helper scripts (pytest report parser, `evaluations/README.md` updater, git-trailer commit helper, protected-path diff guard).
    - Author `evoloop-evaluate` and `evoloop-implement`.
-4. **Phase 4 — Self-Healing Mode (`heal`)**
+4. **Phase 4 — Self-Evolving Mode (`evolve`)**
    - Implement the bounded loop with constitution checks, protected-path lock/guard, regression & oscillation circuit breakers, and mandatory human-approval pause for Scenario Fixes (and optionally Evaluator changes).
 5. **Phase 5 — Package & Dogfood**
    - Package as a plugin (or standalone repo) and validate end-to-end by initializing a fresh minimal agent project from scratch and running the full loop.
@@ -163,5 +163,5 @@ Before starting implementation, align on these four choices:
 
 1. **Repository placement:** Inside this repo (e.g., `kit/` or `.agents/skills/`) vs. a standalone reusable Antigravity plugin repository?
 2. **Target framework for `evoloop-init`:** Default to `deepagents`/LangGraph (matching this repo) with an adapter pattern for other frameworks later, or keep the harness framework-agnostic from day one?
-3. **Approval boundary in `evoloop-heal`:** Pause for human approval **only** on `Scenario Fixes`, or also on `Evaluator/Judge` changes?
-4. **Execution model for `evoloop-heal`:** Single conversation loop vs. dispatching each iteration (`evaluate` / `implement`) to a fresh subagent to avoid context-window bloat?
+3. **Approval boundary in `evoloop-evolve`:** Pause for human approval **only** on `Scenario Fixes`, or also on `Evaluator/Judge` changes?
+4. **Execution model for `evoloop-evolve`:** Single conversation loop vs. dispatching each iteration (`evaluate` / `implement`) to a fresh subagent to avoid context-window bloat?
