@@ -23,19 +23,12 @@ Verify that you have these tools before you install `evoloop-cli`:
 
 ## Install `evoloop-cli`
 
-### Option 1: Install from GitHub with `uv` (Recommended)
+### Option 1: Install from PyPI with `uv` (Recommended)
 
-Install the `evoloop` command globally from a GitHub release tag.
-Replace `v0.1.0` with the target release tag:
-
-```bash
-uv tool install evoloop-cli --from "git+https://github.com/NachoBrito/evoloop.git@v0.1.0#subdirectory=cli"
-```
-
-To track the `main` branch instead of a release tag, omit `@v0.1.0`:
+Install the `evoloop` command globally from the Python Package Index (PyPI):
 
 ```bash
-uv tool install evoloop-cli --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli"
+uv tool install evoloop-cli
 ```
 
 Upgrade an installed tool to the latest version:
@@ -49,18 +42,12 @@ uv tool upgrade evoloop-cli
 Run `evoloop` one time without a global install:
 
 ```bash
-uvx --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli" evoloop init
+uvx --from evoloop-cli evoloop init
 ```
 
-### Option 3: Install from PyPI (After Publishing)
+### Option 3: Install with `pipx` or `pip`
 
-After you publish `evoloop-cli` to the Python Package Index (PyPI), users install it with one command:
-
-```bash
-uv tool install evoloop-cli
-```
-
-Users can also install it with `pipx` or `pip`:
+You can also install `evoloop-cli` with `pipx` or `pip`:
 
 ```bash
 pipx install evoloop-cli

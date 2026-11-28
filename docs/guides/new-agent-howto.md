@@ -26,7 +26,7 @@ Verify that you have these tools before you start:
 - **Git** (`git --version`).
 - **An OpenAI-compatible Large Language Model (LLM) endpoint** for live evaluations. Use a local server such as [`llama.cpp`](https://github.com/ggml-org/llama.cpp) (`llama-server --port 8080 --jinja`) or a remote OpenAI-compatible API.
   - When you evaluate a small local model (4B to 8B parameters), set a stronger `EVAL_JUDGE_MODEL` environment variable to reduce judge noise.
-- **`evoloop-cli`** (`evoloop version`). Install it once with `uv tool install evoloop-cli --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli"`. Read the [Command-Line Interface (CLI) installation guide](../../cli/README.md) for all options.
+- **`evoloop-cli`** (`evoloop version`). Install it once with `uv tool install evoloop-cli`. Read the [Command-Line Interface (CLI) installation guide](../../cli/README.md) for all options.
 
 ---
 
@@ -42,7 +42,7 @@ cd my-weather-agent
 To install skills without a global CLI install, run `uvx`:
 
 ```bash
-uvx --from "git+https://github.com/NachoBrito/evoloop.git#subdirectory=cli" evoloop init my-weather-agent
+uvx --from evoloop-cli evoloop init my-weather-agent
 cd my-weather-agent
 ```
 
