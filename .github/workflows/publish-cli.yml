@@ -1,0 +1,120 @@
+name: Publish evoloop-cli to PyPI
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Target package index for manual publish
+        required: true
+        default: testpypi
+        type: choice
+        options:
+          - testpypi
+          - pypi
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Test and build distributions
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install uv and Python 3.11
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.11"
+
+      - name: Verify release tag matches package version
+        if: github.event_name == 'release'
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          uv run python - <<'PY'
+          import os, re, sys
+          from pathlib import Path
+
+          tag = os.environ["TAG_NAME"].removeprefix("v")
+          init_text = Path("cli/evoloop_cli/__init__.py").read_text(encoding="utf-8")
+          match = re.search(r'^__version__\s*=\s*"([^"]+)"', init_text, re.MULTILINE)
+          if not match:
+              sys.exit("ERROR: __version__ not found in cli/evoloop_cli/__init__.py.")
+          pkg_version = match.group(1)
+          if tag != pkg_version:
+              sys.exit(
+                  f"ERROR: Release tag '{tag}' does not match package version '{pkg_version}'."
+              )
+          print(f"Verified release tag matches evoloop-cli version {pkg_version}.")
+          PY
+
+      - name: Run CLI and Evoloop unit tests
+        run: |
+          uv run --with pytest --with hatchling pytest cli/tests/test_cli.py
+          uv run --with pytest --with pyyaml pytest tests/test_evoloop_scripts.py
+
+      - name: Build sdist and wheel
+        run: uv build cli/ --out-dir dist
+
+      - name: Smoke-test built wheel
+        run: |
+          WHEEL=$(ls dist/*.whl)
+          uv run --isolated --no-project --with "$WHEEL" evoloop version
+          uv run --isolated --no-project --with "$WHEEL" evoloop list
+
+      - name: Upload distribution artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: evoloop-cli-dist
+          path: dist/
+
+  publish-testpypi:
+    name: Publish to TestPyPI
+    needs: build
+    if: github.event_name == 'workflow_dispatch' && inputs.target == 'testpypi'
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/p/evoloop-cli
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: evoloop-cli-dist
+          path: dist/
+
+      - name: Publish distributions to TestPyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build
+    if: >-
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' && inputs.target == 'pypi')
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/evoloop-cli
+    permissions:
+      id-token: write
+    steps:
+      - name: Download distribution artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: evoloop-cli-dist
+          path: dist/
+
+      - name: Publish distributions to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/
