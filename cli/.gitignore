@@ -1,0 +1,8 @@
+dist/
+build/
+*.egg-info/
+_bundled_skills/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/

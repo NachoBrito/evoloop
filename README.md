@@ -53,6 +53,7 @@ Read [The Evoloop Constitution: Governance and Artifact Quality Guide](./docs/gu
 
 Choose the guide that matches your repository:
 
+- [Install and Run the Evoloop CLI](./cli/README.md): Install `evoloop-cli` and run `evoloop init` to copy or update every Evoloop skill in `.agents/skills/`.
 - [The Evoloop Constitution: Governance and Artifact Quality Guide](./docs/guides/constitution.md): Learn how `.evoloop/constitution.md` and `.evoloop/config.yaml` govern every journey and artifact.
 - [Create a New Agent from Scratch (Greenfield)](./docs/guides/new-agent-howto.md): Start from an empty directory with `evoloop-new` for Python or Java. Refine your constitution and run the evaluation loop.
 - [Adopt Evoloop in an Existing Agent (Brownfield)](./docs/guides/existing-agent-howto.md): Create governance with `evoloop-constitution`, then add the evaluation harness with `evoloop-init` without changes to runtime code.
@@ -63,7 +64,8 @@ Choose the guide that matches your repository:
 ## Quick Command-Line Interface (CLI) Usage
 
 Evoloop is domain-agnostic and does not depend on any example agent.
-Copy `.agents/skills/evoloop-*` into the `.agents/skills/` directory of your target repository (or your global skills directory).
+Install or update `.agents/skills/evoloop-*` in your target repository with [`evoloop-cli`](./cli/README.md), or copy the skill folders manually.
+Read [`cli/README.md`](./cli/README.md) for installation and usage instructions.
 Every helper script uses PEP 723 inline metadata and runs directly with `uv run`.
 
 ### Greenfield (Empty Directory)
