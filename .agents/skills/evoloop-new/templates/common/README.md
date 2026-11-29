@@ -13,12 +13,12 @@ Evaluation-ready **__DOMAIN_TITLE__** agent application created with `evoloop-ne
 
 __PROJECT_LAYOUT_MD__
 
-### Built-In Testability Invariants
+### Built-In Testability Principles
 
 1. **External client interface:** Production clients and deterministic fakes share one interface (`Protocol` or Java interface). Evaluations never depend on live external APIs.
 2. **Default checkpointer and conversation memory:** The agent enables multi-turn `thread_id` state by default.
 3. **Compact `SYSTEM_PROMPT` (`<= __MAX_SYSTEM_PROMPT_WORDS__` words):** The offline unit test suite verifies the word count automatically.
-4. **Eager and progressive memory:** `AGENTS.md` stores eager rules and `skills/__DOMAIN__/SKILL.md` stores progressive workflows.
+4. **Eager and progressive memory:** `AGENTS.md` stores eager rules and `skills/__DOMAIN__/SKILL.md` stores behavioral rules and progressive workflows.
 
 ---
 
@@ -76,8 +76,8 @@ __LIVE_EVAL_JUDGE_CMD__
 
 ## Next Steps with Evoloop
 
-1. **Refine the constitution (`evoloop-constitution`):** Review `.evoloop/constitution.md` and `.evoloop/config.yaml`. Add concrete domain invariants, prompt word budgets, and approval gates.
+1. **Review and adapt the constitution (`evoloop-constitution`):** `evoloop-new` generated `.evoloop/memory/constitution.md` with a default engineering process definition. Review it and adapt its process principles, prompt word budget, and approval gates in `.evoloop/config.yaml` to match your team.
 2. **Implement production calls:** Replace the stub logic in `__CLIENT_FILE__` with real backend calls. Add realistic deterministic fixtures in `__FAKES_FILE__`.
-3. **Expand scenarios (`evoloop-scenarios`):** Map your constitution to `evals/datasets/__DOMAIN___flows.yaml`. Cover happy path, input validation, multi-turn flows, error recovery, edge cases, and scope adherence.
+3. **Define agent behavior in scenarios (`evoloop-scenarios`):** Expand `evals/datasets/__DOMAIN___flows.yaml` to define happy path, input validation, multi-turn flows, error recovery, edge cases, and scope adherence. Keep `AGENTS.md` and `skills/__DOMAIN__/SKILL.md` aligned.
 4. **Run the baseline evaluation (`evoloop-evaluate`):** Save raw output to `evaluations/<ts>/report`. Generate schema-validated `parsed.json`, `analysis.md`, and `tasks.md`.
 5. **Iterate safely (`evoloop-implement` or `evoloop-evolve`):** Fix failures with traceable commits (`Eval:` trailers) and circuit breakers.

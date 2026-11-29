@@ -4,11 +4,11 @@ Use this guide for day-to-day agent development and maintenance after project se
 It picks up where the setup guides stop and takes your agent incrementally to a `100%` pass rate:
 
 ```text
-Requirement or bug -> evoloop-constitution (if rules changed) -> evoloop-scenarios -> evoloop-evolve (evaluate <-> implement) -> Review and repeat
+Requirement or bug -> evoloop-scenarios (define behavior) -> evoloop-evolve (evaluate <-> implement) -> Review and repeat
 ```
 
 - If you do not have an evaluation harness yet, complete [Create a New Agent from Scratch (Greenfield)](./new-agent-howto.md) or [Adopt Evoloop in an Existing Agent (Brownfield)](./existing-agent-howto.md) first.
-- To refine your domain invariants and governance rules, read [The Evoloop Constitution: Governance and Artifact Quality Guide](./constitution.md).
+- To review or adapt your engineering process rules, read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md).
 
 ---
 
@@ -16,7 +16,7 @@ Requirement or bug -> evoloop-constitution (if rules changed) -> evoloop-scenari
 
 Verify these items before you start a self-healing cycle:
 
-1. **Governance files exist:** `.evoloop/constitution.md` and `.evoloop/config.yaml` define your domain invariants, paths, commands, prompt budget, and approval gates.
+1. **Governance files exist:** `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` define your engineering process rules, paths, commands, prompt budget, and approval gates.
 2. **Offline test gate passes:** Your fakes, adapter, and unit tests pass locally.
    ```bash
    # Python:
@@ -43,18 +43,15 @@ Verify these items before you start a self-healing cycle:
 ## Step 1: Define and Validate Scenarios (`evoloop-scenarios`)
 
 Start every new capability, policy change, or bug fix with an evaluation scenario.
-Scenarios act as the executable specification that drives the self-healing loop.
+Scenario definitions in `evals/datasets/` define the expected agent behavior that drives the self-healing loop.
+Do **not** edit `.evoloop/memory/constitution.md` for feature or domain changes.
+Reserve `.evoloop/memory/constitution.md` for unbreakable engineering process rules.
 
-### 1.1 Update the Constitution When Rules Change
-
-If a new feature introduces a tool, parameter constraint, refusal rule, or edge case, update `.evoloop/constitution.md` first with **`evoloop-constitution`**.
-Keep your invariants concrete and testable so downstream scenarios stay unambiguous.
-
-### 1.2 Author Scenarios from Your Constitution
+### 1.1 Author Scenarios for Your Agent Behavior
 
 Ask your coding agent to run **`evoloop-scenarios`**:
 
-> *"Use `evoloop-scenarios` to define scenarios in `evals/datasets/<domain>_flows.yaml` that cover every invariant in `.evoloop/constitution.md`, then validate the dataset."*
+> *"Use `evoloop-scenarios` to define scenarios in `evals/datasets/<domain>_flows.yaml` that cover all behaviors documented in `AGENTS.md` and `skills/<domain>/SKILL.md`, then validate the dataset."*
 
 For day-to-day additions, target a single feature or bug:
 
@@ -73,7 +70,7 @@ Cover every relevant behavioral category in `evals/datasets/<domain>_flows.yaml`
 | `edge_case` | Unsupported units, limits, or boundary inputs | `forbidden_substrings` for forbidden conversions, grounded allowed options |
 | `scope_adherence` | Out-of-scope requests | Zero domain tool calls and clear refusal in `rubric_criteria` |
 
-### 1.3 Example Scenario Structure
+### 1.2 Example Scenario Structure
 
 Each entry under `cases:` follows the schema in [`scenario_schema.md`](../../.agents/skills/evoloop-scenarios/templates/scenario_schema.md):
 
@@ -106,7 +103,7 @@ cases:
       On turn 2, call get_order with ORD-1001 and report the shipped status clearly.
 ```
 
-Apply four authoring rules to keep evaluations reliable:
+Apply four authoring rules from `.evoloop/memory/constitution.md` to keep evaluations reliable:
 - **Use objective tokens in `grounded_any_of`.** Put numbers, units, entity names, or exact status keywords in `grounded_any_of`. Do not add five or more conversational synonyms. Leave phrasing quality to `rubric_criteria`.
 - **Block fabricated outputs with `forbidden_substrings`.** On error-recovery and edge-case scenarios, forbid leaked units, invented amounts, or disallowed conversions.
 - **Add `turn_assertions` to every multi-turn scenario.** Constrain `turn_index: 0` and later turns with `forbidden_tools` and `required_tools`.
@@ -114,9 +111,9 @@ Apply four authoring rules to keep evaluations reliable:
 
 If a scenario needs new fixtures or a `fail_mode`, add them to `evals/fakes.py` or your Java fake client.
 
-### 1.4 Validate and Commit the Dataset
+### 1.3 Validate and Commit the Dataset
 
-1. Run `validate_scenarios.py` against your YAML (Yet Another Markup Language) dataset:
+1. Run `validate_scenarios.py` against your Yet Another Markup Language (YAML) dataset:
    ```bash
    # Python (checks schema and verifies tools against DOMAIN_TOOLS in harness.py):
    uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
@@ -160,7 +157,7 @@ evolve:
 ```
 
 - **`max_iterations`:** Sets the upper limit of evaluate-and-implement cycles per run. Start with `3` to `5`.
-- **`require_approval_for_scenarios` and `require_approval_for_evaluators`:** Keep both `true` so automated loops cannot weaken tests or judges to inflate pass rates.
+- **`require_approval_for_scenarios` and `require_approval_for_evaluators`:** Keep both `true` so automated loops cannot weaken tests, governance files, or judges to inflate pass rates.
 - **`stop_on_unrecovered_regression`:** Halts the loop if two consecutive iterations score below the best recorded commit.
 - **`max_file_edits_same_failure`:** Halts the loop if the same file changes three times while the same scenario fails.
 - **`targeted_rerun_before_full`:** Lets the implementation subagent run a fast targeted test (`-k <case_id>`) before the next full suite run.
@@ -194,11 +191,11 @@ flowchart TD
 
 Each iteration executes these exact steps:
 
-1. **Initialize the session:** The coordinator checks `.evoloop/constitution.md`, `.evoloop/config.yaml`, a clean Git tree, and passing offline tests. It runs `evolve_state.py start` to create `.evoloop/.evolve-lock` and `.evoloop/.evolve-state.json`.
+1. **Initialize the session:** The coordinator checks `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, a clean Git tree, and passing offline tests. It runs `evolve_state.py start` to create `.evoloop/.evolve-lock` and `.evoloop/.evolve-state.json`.
 2. **Run the Evaluate subagent (`evoloop-evaluate`):** A fresh subagent executes the live evaluation suite and writes five artifacts under `evaluations/<YYYY-MM-DD_HH-MM-SS>/`:
    - `report` (unmodified raw test output, plus `junit.xml` on Java projects)
    - `parsed.json` (JavaScript Object Notation metrics validated by `parse_report.py` against `schemas/parsed_report.schema.json`)
-   - `analysis.md` (metrics and four-bucket root-cause triage grounded in your constitution)
+   - `analysis.md` (metrics and four-bucket root-cause triage grounded in failing scenarios and engineering process principles)
    - `progress.md` (delta against the prior run and per-commit grading, starting on Run 2)
    - `tasks.md` (three strict sections: **1. Code Fixes**, **2. Skill and Agent Memory Updates**, and **3. Scenario Updates**)
    It also appends a row to `evaluations/README.md` with `update_eval_index.py`.
@@ -236,7 +233,7 @@ Use this table to respond to each outcome:
 
 When the loop pauses with `APPROVAL_REQUIRED_SCENARIO` or `APPROVAL_REQUIRED_EVALUATOR`, check three items in the coordinator's request:
 
-1. **Raw evidence:** Confirm from `evaluations/<ts>/report` that the agent matches `.evoloop/constitution.md`. Verify that the scenario or evaluator holds the defect.
+1. **Raw evidence:** Confirm from `evaluations/<ts>/report` that the agent behavior matches intended requirements and that the scenario or evaluator holds the defect (`.evoloop/memory/constitution.md`, Principles 5 and 6).
 2. **Exact diff:** Inspect the proposed change to `evals/datasets/**` or `evals/evaluators/**`.
 3. **Regression test (for evaluator edits):** Confirm the proposal includes an offline unit test in `tests/test_eval_framework.py` (or `EvalFrameworkTest.java`) that reproduces the evaluator bug.
 
@@ -256,7 +253,7 @@ When `UNRECOVERED_REGRESSION`, `OSCILLATION_DETECTED`, or `MAX_ITERATIONS_REACHE
    git log --oneline -n 6
    git revert <regressing_sha>
    ```
-4. Fix the root cause directly. For example, resolve a contradiction in `.evoloop/constitution.md`, simplify `SYSTEM_PROMPT`, or fix a tool contract.
+4. Fix the root cause directly. For example, resolve a contradiction across `AGENTS.md`, `SKILL.md`, and `evals/datasets/`, simplify `SYSTEM_PROMPT`, or fix a tool contract.
 5. Run the offline test gate, commit, and start a fresh `evoloop-evolve` run.
 
 ---
@@ -291,13 +288,12 @@ After your initial suite reaches `100%`, repeat the same loop for ongoing engine
 
 ### Add a New Feature, Skill, or Tool
 
-1. Update `.evoloop/constitution.md` with any new domain invariants using `evoloop-constitution`.
-2. Add any new tool interfaces, production stubs, and deterministic fake records in `evals/fakes.py` (or `Fake<Domain>Client.java`).
-3. Register new tool names in `DOMAIN_TOOLS` inside `evals/harness.py` (or `AgenticFlowEvalTest.java`).
-4. If the capability uses progressive disclosure, create `skills/<skill-name>/SKILL.md` with a clear trigger `description`.
-5. Add scenarios for positive triggers, edge cases, error recovery, and scope limits with `evoloop-scenarios`.
-6. Validate the dataset, verify the offline test gate, and commit.
-7. Run `evoloop-evolve` to implement and refine the agent until both new and existing scenarios pass.
+1. Add any new tool interfaces, production stubs, and deterministic fake records in `evals/fakes.py` (or `Fake<Domain>Client.java`).
+2. Register new tool names in `DOMAIN_TOOLS` inside `evals/harness.py` (or `AgenticFlowEvalTest.java`).
+3. Create or update `skills/<skill-name>/SKILL.md` with clear behavioral rules, workflow steps, and a trigger `description`.
+4. Define scenarios for positive triggers, edge cases, error recovery, and scope limits with `evoloop-scenarios`.
+5. Validate the dataset, verify the offline test gate, and commit.
+6. Run `evoloop-evolve` to refine the agent until both new and existing scenarios pass.
 
 Read [Complete Examples](#complete-examples) below for full walkthroughs of behavior tuning and new skill additions.
 
@@ -331,7 +327,7 @@ When you want direct control over one step without an automated loop, run the tw
   uv run .agents/skills/evoloop-evolve/scripts/evolve_state.py status
   uv run .agents/skills/evoloop-evolve/scripts/evolve_state.py stop
   ```
-- **Verify `skill_loaded` before you edit `SKILL.md`:** Progressive disclosure means the agent can skip `SKILL.md` on simple queries. Put critical invariants in eager `SYSTEM_PROMPT` and `AGENTS.md`, and keep `SKILL.md` aligned.
+- **Verify `skill_loaded` before you edit `SKILL.md`:** Progressive disclosure means the agent can skip `SKILL.md` on simple queries. Put high-attention rules in eager `SYSTEM_PROMPT` and `AGENTS.md`, and keep `SKILL.md` aligned.
 - **Consolidate prompts instead of adding patches:** Stacked `NEVER` clauses degrade model accuracy and raise latency. Refactor duplicate rules into one concise rule within `budgets.max_system_prompt_words`.
 - **Audit judge formatters on `JUDGE_ONLY_AUDIT`:** When all deterministic checks pass and only a judge fails, inspect `_format_trajectory()` and `_format_conversation()` before you touch agent prompts.
 - **Run targeted tests during manual debugging:** Re-run one failing scenario quickly before you run the full suite:
@@ -356,18 +352,11 @@ The same workflow applies to Java repositories using Maven or Gradle commands.
 1. On a multi-turn follow-up asking for Fahrenheit, the agent converts Celsius manually instead of calling `get_temperature` again.
 2. During a backend outage, the agent fabricates a fallback temperature or prints `"°C"`.
 
-#### 1.1 Check Governance Rules
+#### 1.1 Define and Validate the Scenarios (`evoloop-scenarios`)
 
-Verify that `.evoloop/constitution.md` states both invariants explicitly.
-If either rule is missing or vague, ask your coding agent to run `evoloop-constitution` first:
+Ask your coding agent to append the two scenarios that define the expected behavior:
 
-> *"Use `evoloop-constitution` to confirm `.evoloop/constitution.md` states: never manually convert units between turns, and never invent temperatures or unit symbols during tool errors."*
-
-#### 1.2 Add and Validate the Scenarios (`evoloop-scenarios`)
-
-Ask your coding agent to append the two scenarios:
-
-> *"Use `evoloop-scenarios` to add `multi_turn_unit_followup` and `service_outage_error_recovery` to `evals/datasets/weather_flows.yaml`, then validate the dataset."*
+> *"Use `evoloop-scenarios` to add `multi_turn_unit_followup` and `service_outage_error_recovery` to `evals/datasets/weather_flows.yaml`. Require `get_temperature` on unit changes instead of manual conversion, and forbid fabricated temperatures or unit symbols during outages. Then validate the dataset."*
 
 The agent adds these cases to `evals/datasets/weather_flows.yaml`:
 
@@ -437,7 +426,7 @@ git add evals/datasets/weather_flows.yaml
 git commit -m "test: add multi-turn unit follow-up and outage scenarios"
 ```
 
-#### 1.3 Run the Self-Healing Loop (`evoloop-evolve`)
+#### 1.2 Run the Self-Healing Loop (`evoloop-evolve`)
 
 Start `evoloop-evolve` with your coding agent:
 
@@ -462,7 +451,7 @@ Here is how the loop converges across two iterations:
    - `evolve_state.py record` returns `decision: "GOAL_REACHED"`.
    - The coordinator runs `evolve_state.py stop`, removes `.evoloop/.evolve-lock`, and reports the final summary.
 
-#### 1.4 Verify Audit History
+#### 1.3 Verify Audit History
 
 Inspect the linked commits and run history:
 
@@ -477,18 +466,9 @@ cat evaluations/README.md
 
 **Goal:** Extend the Weather Agent with a **Packing Advice** capability that checks weather alerts before it recommends travel items.
 This example adds one new tool (`get_weather_alerts`) and one progressive skill (`skills/packing-advice/SKILL.md`).
+Notice that `.evoloop/memory/constitution.md` stays untouched because the engineering process did not change.
 
-#### 2.1 Update the Constitution (`evoloop-constitution`)
-
-Ask your coding agent to update `.evoloop/constitution.md` before you write code or scenarios:
-
-> *"Use `evoloop-constitution` to add packing-advice invariants to `.evoloop/constitution.md`. Call `get_weather`, `get_temperature`, and `get_weather_alerts` for packing requests. Never invent alerts or weather values. Never call `get_weather_alerts` on plain weather queries."*
-
-Keep these two rules separate:
-- Put universal grounding and error rules in eager `SYSTEM_PROMPT` and `AGENTS.md`.
-- Put the detailed packing workflow inside `skills/packing-advice/SKILL.md`.
-
-#### 2.2 Add the New Tool, Fakes, Harness Registration, and Skill File
+#### 2.1 Add the New Tool, Fakes, Harness Registration, and Skill File
 
 Complete four setup changes so the new capability is testable offline:
 
@@ -514,18 +494,25 @@ Complete four setup changes so the new capability is testable offline:
 
    # Packing Advice Skill
 
-   Follow these steps for every packing or clothing request:
+   ## Behavioral Rules
+
+   1. Call `get_weather`, `get_temperature`, and `get_weather_alerts` for packing requests.
+   2. Base every item on the tool results and mention active weather alerts explicitly.
+   3. Never invent temperatures, conditions, or alerts during outages.
+   4. Never call `get_weather_alerts` on plain weather queries.
+
+   ## Workflow
 
    1. Call `get_weather`, `get_temperature`, and `get_weather_alerts` for the target city.
-   2. Base every item on the tool results. Mention active weather alerts explicitly.
-   3. If any tool fails, report the outage for that city and state zero fabricated temperatures or alerts.
+   2. Recommend items grounded in the returned weather, temperature, and alerts.
+   3. If any tool fails, report the outage for that city and state zero fabricated values.
    ```
 
 Run `uv run pytest` to verify the updated client, fake, and harness pass offline tests.
 
-#### 2.3 Define Positive and Boundary Scenarios (`evoloop-scenarios`)
+#### 2.2 Define Positive and Boundary Scenarios (`evoloop-scenarios`)
 
-Ask your coding agent to add scenarios for the new skill:
+Ask your coding agent to add scenarios that define the new packing-advice behavior:
 
 > *"Use `evoloop-scenarios` to add `packing_advice_happy_path` and `packing_advice_alerts_outage` to `evals/datasets/weather_flows.yaml`. Assert observable domain tools and grounded facts, then validate the dataset."*
 
@@ -591,11 +578,11 @@ uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
   --config .evoloop/config.yaml \
   --harness evals/harness.py
 uv run pytest
-git add src/ evals/ skills/packing-advice/SKILL.md .evoloop/constitution.md
+git add src/ evals/ skills/packing-advice/SKILL.md
 git commit -m "feat: scaffold packing-advice skill, alert tool, and evaluation scenarios"
 ```
 
-#### 2.4 Run the Self-Healing Loop (`evoloop-evolve`)
+#### 2.3 Run the Self-Healing Loop (`evoloop-evolve`)
 
 Launch **`evoloop-evolve`**:
 
@@ -619,7 +606,7 @@ Here is a typical three-iteration progression for a new skill:
    - All packing-advice scenarios and all original weather scenarios pass (`100%`).
    - `evolve_state.py record` returns `GOAL_REACHED`, stops `.evoloop/.evolve-lock`, and reports the summary.
 
-#### 2.5 Multi-Skill Diagnostic Tip
+#### 2.4 Multi-Skill Diagnostic Tip
 
 In Python projects, `detect_skill_loaded()` matches the substring `"SKILL.md"` by default.
 When your agent has two or more skills under `skills/`, `Skill loaded (SKILL.md): True` confirms that the agent read a skill file, not which specific skill file it read.

@@ -1,7 +1,7 @@
 # Multi-Language Support and New Stacks
 
 Evoloop separates **language-native test execution** from **stack-agnostic evaluation governance**.
-Governance stays uniform across every stack (Python, Java, TypeScript, Go, Rust, and others) through `.evoloop/constitution.md` and `.evoloop/config.yaml`.
+Governance stays uniform across every stack (Python, Java, TypeScript, Go, Rust, and others) through `.evoloop/memory/constitution.md` and `.evoloop/config.yaml`.
 Read the [Constitution Guide](./constitution.md) for governance details.
 Every stack connects to `evoloop-evaluate`, `evoloop-implement`, and `evoloop-evolve` through one fixed contract: **`parsed.json` (v1.0)**.
 
@@ -106,7 +106,7 @@ In [`.agents/skills/evoloop-init/scripts/scaffold_evals.py`](../../.agents/skill
 
 ### Step 3 (Optional): Add Greenfield Templates under `evoloop-new/templates/<stack>/`
 
-All stacks automatically share the common files in `evoloop-new/templates/common/` (`AGENTS.md`, `skills/__DOMAIN__/SKILL.md`, `.gitignore`, `README.md`, and `.evoloop/constitution.md`).
+All stacks automatically share the common files in `evoloop-new/templates/common/` (`AGENTS.md`, `skills/__DOMAIN__/SKILL.md`, `.gitignore`, `README.md`, and `.evoloop/memory/constitution.md`).
 
 To support brand-new projects with `evoloop-new`, do these steps:
 1. Create `.agents/skills/evoloop-new/templates/<stack>/` with these files:

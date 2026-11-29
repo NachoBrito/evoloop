@@ -5,7 +5,7 @@ description: Author, refine, and validate YAML evaluation scenarios under `evals
 
 # Evoloop Scenarios
 
-Translate project requirements, edge cases, and rules from `.evoloop/constitution.md`, `AGENTS.md`, and `skills/**/SKILL.md` into standardized, validated YAML scenarios under `evals/datasets/`.
+Define expected agent behavior as standardized, validated YAML scenarios under `evals/datasets/`, keeping them aligned with `AGENTS.md` and `skills/**/SKILL.md` while obeying the engineering rules in `.evoloop/memory/constitution.md`.
 
 ## Authoring Rules (Grounded in Runs 1–10 Lessons)
 
@@ -36,7 +36,7 @@ Before writing or editing scenarios or YAML comments, read [`../evoloop-constitu
 
 ## Workflow
 
-1. Read `.evoloop/constitution.md`, `.evoloop/config.yaml`, `AGENTS.md`, `evals/fakes.py`, and `evals/harness.py` (to inspect `DOMAIN_TOOLS` and supported `fake_client` modes).
+1. Read `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, `AGENTS.md`, `skills/**/SKILL.md`, `evals/fakes.py`, and `evals/harness.py` (to inspect `DOMAIN_TOOLS` and supported `fake_client` modes).
 2. Draft or update the YAML dataset at the path configured in `.evoloop/config.yaml` (`paths.dataset`).
    - **Important:** If `.evoloop/.evolve-lock` is active, DO NOT modify existing scenarios without explicit user approval!
 3. Run the deterministic schema & anti-pattern validator:

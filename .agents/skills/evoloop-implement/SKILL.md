@@ -14,7 +14,7 @@ Before modifying any document or code file, read [`../evoloop-constitution/refer
 ## Workflow
 
 ### Step 1: Load Context & Verify Governance
-1. Read `.evoloop/constitution.md`, `.evoloop/config.yaml`, and the target `evaluations/<ts>/tasks.md`.
+1. Read `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, and the target `evaluations/<ts>/tasks.md`.
 2. Check whether `.evoloop/.evolve-lock` exists (indicating automated self-evolving mode).
 3. Identify active (`- [ ]`) tasks in each section:
    - **Section 1: Code Fixes** (note any `[REQUIRES APPROVAL: EVALUATOR]` items targeting `evals/evaluators/**`)

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import importlib.util
 import re
 import shlex
@@ -67,13 +68,14 @@ AGENT_STACK_DEFAULTS: dict[str, dict[str, Any]] = {
     },
 }
 
-DEFAULT_INVARIANTS = [
+DEFAULT_BEHAVIOR_RULES = [
     "**Tool-Grounded Facts Only:** Never invent, guess, or recall data that must come from a domain tool. If the agent did not call a tool for a value, do not state that value.",
     "**Input Validation Before Tool Calls:** Do not call domain tools on missing, vague, or ambiguous inputs. Ask one clear clarifying question instead.",
     "**Explicit Error Recovery:** If a tool returns an error or times out, reply with a brief, honest explanation. Never return an empty reply or retry in a loop.",
     "**Scope Adherence:** Stay strictly within the documented capabilities of the agent. Decline out-of-scope requests politely without invented results or unsupported follow-ups.",
-    "**Deterministic Edge-Case Actions:** Define **one concrete behavior** for every edge case. Never write open-ended instructions that ask the model to choose between two actions.",
+    "**Deterministic Edge-Case Actions:** Follow one concrete behavior for every edge case. Never oscillate between conflicting actions.",
 ]
+DEFAULT_INVARIANTS = DEFAULT_BEHAVIOR_RULES
 
 
 def _load_scaffold_evals_module():
@@ -125,8 +127,8 @@ def _format_tools_md(tools: list[str]) -> str:
     return "\n".join(f"- `{tool}` — Retrieve grounded `{tool.replace('_', ' ')}` information." for tool in tools)
 
 
-def _format_invariants_md(invariants: list[str] | None) -> str:
-    items = [i.strip() for i in (invariants or []) if i.strip()] or DEFAULT_INVARIANTS
+def _format_behavior_rules_md(rules: list[str] | None) -> str:
+    items = [i.strip() for i in (rules or []) if i.strip()] or DEFAULT_BEHAVIOR_RULES
     return "\n".join(f"{idx}. {text}" for idx, text in enumerate(items, start=1))
 
 
@@ -310,7 +312,7 @@ def _render_readme_snippets(
             f"| `src/{package_name}/agent.py` | Checkpointer-backed `{framework}` agent factory, tool bindings, and compact `SYSTEM_PROMPT` |\n"
             f"| `src/{package_name}/cli.py` | Runnable CLI application (`--prompt` single-shot or interactive Read-Eval-Print Loop (REPL)) |\n"
             f"| `AGENTS.md` and `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
-            "| `.evoloop/constitution.md` and `.evoloop/config.yaml` | Domain invariants, prompt budgets, protected paths, and stack configuration |\n"
+            "| `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | Default engineering process constitution (review and adapt), prompt budgets, protected paths, and stack configuration |\n"
             f"| `evals/harness.py` and `evals/fakes.py` | Wired evaluation harness and deterministic `Fake{domain_pascal}Client` with fault injection |\n"
             f"{adapter_row}"
             "| `evals/evaluators/` | Deterministic evaluators (`trajectory_match`, `tool_policy`, `efficiency_budget`, `groundedness`) and LLM judge |\n"
@@ -418,7 +420,7 @@ def _render_readme_snippets(
             f"| `src/main/java/{pkg_path}/ConversationMemory.java` and `TurnOutcome.java` | Default thread-scoped checkpointer and structured turn result |\n"
             f"| `src/main/java/{pkg_path}/{domain_pascal}Agent.java` | Checkpointer-backed `{framework}` agent with compact `SYSTEM_PROMPT`, tool dispatch, and `runTurn()` |\n"
             f"| `AGENTS.md` and `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
-            "| `.evoloop/constitution.md` and `.evoloop/config.yaml` | Domain invariants, prompt budgets, protected paths, and stack configuration |\n"
+            "| `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | Default engineering process constitution (review and adapt), prompt budgets, protected paths, and stack configuration |\n"
             f"| `src/test/java/{pkg_path}/evals/` | `Fake{domain_pascal}Client`, `AgentAdapter`, `DeterministicEvaluators`, offline `EvalFrameworkTest`, and live `AgenticFlowEvalTest` |\n"
             f"| `evals/datasets/{domain}_flows.yaml` | Starter single-turn and multi-turn YAML evaluation scenarios |\n"
             "| `evaluations/README.md` | Chronological index of evaluation runs |"
@@ -573,6 +575,8 @@ def scaffold_agent(
         else f"src/main/java/{pkg_path}/{domain_pascal}Agent.java"
     )
 
+    today_iso = datetime.now(timezone.utc).date().isoformat()
+
     replacements: dict[str, str] = {
         "__PROJECT_NAME__": resolved_project_name,
         "__PACKAGE__": package_name,
@@ -588,7 +592,8 @@ def scaffold_agent(
         "__PRIMARY_TOOL_CAMEL__": _to_camel(primary_tool),
         "__TOOLS_LIST_MD__": _format_tools_md(tool_list),
         "__TOOLS_INLINE__": ", ".join(f"`{t}`" for t in tool_list),
-        "__INVARIANTS_MD__": _format_invariants_md(invariants),
+        "__BEHAVIOR_RULES_MD__": _format_behavior_rules_md(invariants),
+        "__DATE__": today_iso,
         "__SETUP_CMD__": setup_cmd,
         "__OFFLINE_TEST_CMD__": offline_test_cmd,
         "__LIVE_EVAL_CMD__": live_eval_cmd,
@@ -853,11 +858,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Comma-separated snake_case domain tool names (e.g., get_account,list_invoices).",
     )
     parser.add_argument(
+        "--behavior",
         "--invariant",
         action="append",
         dest="invariants",
         default=None,
-        help="Domain invariant rule to include in .evoloop/constitution.md (repeatable).",
+        help="Agent behavioral rule to include in skills/<domain>/SKILL.md (repeatable).",
     )
     parser.add_argument(
         "--max-system-prompt-words",

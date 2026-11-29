@@ -7,7 +7,7 @@ Existing repository -> evoloop-constitution -> evoloop-init (detect and create e
 ```
 
 - If you start from an empty directory, read [Create a New Agent from Scratch (Greenfield)](./new-agent-howto.md) instead.
-- To learn how the constitution governs every artifact, read [The Evoloop Constitution: Governance and Artifact Quality Guide](./constitution.md).
+- To learn how the constitution governs the engineering process, read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md).
 
 ---
 
@@ -43,29 +43,29 @@ uvx --from evoloop-cli evoloop init
 
 ---
 
-## Step 2: Create Governance (`evoloop-constitution`)
+## Step 2: Create Engineering Governance (`evoloop-constitution`)
 
 In a brownfield repository, **always run `evoloop-constitution` before `evoloop-init`**.
-Existing codebases already have production rules, prompt conventions, and file layouts.
-Document these rules first so every downstream skill respects your architecture and generates accurate artifacts.
+Existing codebases already have engineering standards, build commands, and file layouts.
+Document your process rules first so every downstream skill respects your repository structure and approval gates.
 
 Ask your coding agent to run **`evoloop-constitution`**:
 
-> *"Use `evoloop-constitution` to inspect this repository and create `.evoloop/constitution.md` and `.evoloop/config.yaml`."*
+> *"Use `evoloop-constitution` to inspect this repository and create `.evoloop/memory/constitution.md` and `.evoloop/config.yaml`."*
 
-`evoloop-constitution` reads your `AGENTS.md`, `README.md`, build manifest, `skills/**/SKILL.md`, and agent source files.
-It asks only for missing governance decisions and creates two files:
-- **`.evoloop/constitution.md`:** Records your **Domain Invariants**, **Prompt and Memory Hygiene Rules**, and **Evaluation Integrity Rules**.
+`evoloop-constitution` reads your `README.md`, build manifest, agent source paths, and test configuration.
+It asks only for missing engineering governance decisions and creates two files:
+- **`.evoloop/memory/constitution.md`:** Records your unbreakable **Core Engineering Principles**, **Operational Guardrails**, **Decision-Ready Diff Audit Gate**, and **Governance** rules. Keep it 100% about the engineering process, never about product-agent domain behavior.
 - **`.evoloop/config.yaml`:** Stores paths, test commands, `budgets.max_system_prompt_words`, path lists (`mutable_paths`, `protected_paths`, `evaluator_paths`), and thresholds for `evolve` circuit breakers and approvals.
 
 ### Effect on Later Steps
 
 - **Accurate initialization (`evoloop-init`):** Preserves your custom path boundaries, budgets, and approval settings.
-- **High-signal scenarios (`evoloop-scenarios`):** Maps production invariants to verifiable YAML (Yet Another Markup Language) scenarios with `grounded_any_of`, `forbidden_substrings`, `turn_assertions`, and `rubric_criteria`.
-- **Focused triage and clean fixes (`evoloop-evaluate` and `evoloop-implement`):** Grounds every root-cause classification in `analysis.md` and every task in `tasks.md` against explicit invariants. Prevents prompt growth and enforces `check_scope.py` and `Eval:` Git trailers.
-- **Safe automation (`evoloop-evolve`):** Blocks automated loops from edits to scenarios or evaluators until you review raw `report` evidence and grant approval.
+- **Clean scenarios (`evoloop-scenarios`):** Enforces the split between objective deterministic checks (`grounded_any_of`, `forbidden_substrings`) and Large Language Model (LLM) judge rubrics while you define agent behavior in Yet Another Markup Language (YAML) datasets.
+- **Focused triage and clean fixes (`evoloop-evaluate` and `evoloop-implement`):** Grounds every task in `tasks.md` in failing scenarios and constitutional process principles. Enforces minimum viable diffs, prompt budgets, `check_scope.py`, and `Eval:` Git trailers.
+- **Safe automation (`evoloop-evolve`):** Blocks automated loops from edits to governance files, scenarios, or evaluators until you review raw `report` evidence and grant approval.
 
-Read [The Evoloop Constitution: Governance and Artifact Quality Guide](./constitution.md) for weak against strong invariant examples.
+Read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md) for the nine core principles and maintenance checklist.
 
 ---
 
@@ -82,7 +82,7 @@ Run `scaffold_evals.py` with `--detect`:
 uv run .agents/skills/evoloop-init/scripts/scaffold_evals.py --target . --detect
 ```
 
-This command prints a JSON (JavaScript Object Notation) summary of your repository (`stack`, `build_tool`, `framework`, `project_name`, `java_package`, and `system_prompt_file`).
+This command prints a JavaScript Object Notation (JSON) summary of your repository (`stack`, `build_tool`, `framework`, `project_name`, `java_package`, and `system_prompt_file`).
 It does not modify any file.
 
 ### 3.2 Preview and Generate Evaluation Files
@@ -149,12 +149,12 @@ Commit your `.evoloop/` configuration and your new evaluation harness.
 
 ---
 
-## Step 5: Write Scenarios and Run the Evaluation Loop
+## Step 5: Define Scenarios and Run the Evaluation Loop
 
-After all offline tests pass, run the constitution-governed optimization loop:
+After all offline tests pass, run the evaluation-driven optimization loop:
 
-1. **Write scenarios (`evoloop-scenarios`):** Map invariants from `.evoloop/constitution.md` to scenarios in `evals/datasets/<domain>_flows.yaml`. Validate the dataset with `validate_scenarios.py`.
+1. **Define agent behavior in scenarios (`evoloop-scenarios`):** Capture expected agent behavior from `AGENTS.md`, `skills/**/SKILL.md`, and production edge cases in `evals/datasets/<domain>_flows.yaml`. Validate the dataset with `validate_scenarios.py`.
 2. **Run evaluations (`evoloop-evaluate`):** Run live evaluations (`--run-live-agent` for Python or `-DrunLiveAgent=true` for Java). Generate schema-validated `parsed.json` with `parse_report.py`. Triage failures into `analysis.md`, `progress.md`, and `tasks.md`, and update `evaluations/README.md`.
-3. **Implement fixes (`evoloop-implement`):** Apply tasks section by section with `commit_section.py`. The script enforces prompt budgets, path guards, the offline test gate, and `Eval:` Git trailers.
-4. **Automate iterations (`evoloop-evolve`, optional):** Run bounded loops with fresh subagents and circuit breakers. Require human approval for scenario or evaluator changes.
-5. **Update governance (`evoloop-constitution`):** When you add tools, policies, or edge cases, update `.evoloop/constitution.md` first. Keep scenarios, prompts, and evaluators aligned.
+3. **Implement fixes (`evoloop-implement`):** Apply tasks section by section with `commit_section.py`. The script enforces scope discipline, prompt budgets, path guards, the offline test gate, and `Eval:` Git trailers.
+4. **Automate iterations (`evoloop-evolve`, optional):** Run bounded loops with fresh subagents and circuit breakers. Require human approval for governance, scenario, or evaluator changes.
+5. **Maintain governance (`evoloop-constitution`):** Amend `.evoloop/memory/constitution.md` only when engineering process standards, prompt budgets, or approval gates change. For new tools or agent policies, update `skills/**/SKILL.md`, `AGENTS.md`, and `evals/datasets/` instead.

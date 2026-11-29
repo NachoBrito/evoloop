@@ -10,6 +10,7 @@ project:
   report_format: "pytest"   # Built-in: pytest | junit-xml | json
 
 paths:
+  constitution: ".evoloop/memory/constitution.md"
   dataset: "evals/datasets/<DOMAIN_NAME>_flows.yaml"
   evaluations_dir: "evaluations"
   harness: "evals/harness.py"
@@ -36,6 +37,8 @@ governance:
     - "evals/fakes.py"
     - "tests/test_eval_framework.py"
   protected_paths:
+    - ".evoloop/memory/constitution.md"
+    - ".evoloop/config.yaml"
     - "evals/datasets/**"
     - "tests/test_agentic_flows.py"
   evaluator_paths:

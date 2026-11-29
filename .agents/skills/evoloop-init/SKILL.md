@@ -36,7 +36,7 @@ uv run .agents/skills/evoloop-init/scripts/scaffold_evals.py --target . --detect
 ```
 
 - If `has_manifest` is `false` and `is_empty_project` is `true`, **stop and recommend `evoloop-new`** for greenfield project creation.
-- Review `.evoloop/config.yaml` (if `evoloop-constitution` was already run). If `.evoloop/constitution.md` does not exist yet, recommend running `evoloop-constitution` before or right after initialization.
+- Review `.evoloop/config.yaml` (if `evoloop-constitution` was already run). If `.evoloop/memory/constitution.md` does not exist yet, recommend running `evoloop-constitution` before or right after initialization.
 
 ### Step 2: Confirm Detected Stack & Domain
 Confirm the detected settings with the user (or ask only for missing fields):

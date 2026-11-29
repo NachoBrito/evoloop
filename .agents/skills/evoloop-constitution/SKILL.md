@@ -1,59 +1,66 @@
 ---
 name: evoloop-constitution
-description: Establish project-wide agent invariants, prompt hygiene budgets, protected evaluation paths, and self-evolving approval boundaries in `.evoloop/constitution.md` and `.evoloop/config.yaml`. Use before initializing or running evaluation-driven agent optimization loops.
+description: Establish and adapt project-wide engineering process governance, architectural testability principles, prompt hygiene budgets, protected evaluation paths, and automated-evolution approval boundaries in `.evoloop/memory/constitution.md` and `.evoloop/config.yaml`. Use before initializing an existing repository or to review and customize the default constitution scaffolded by `evoloop-new`.
 ---
 
 # Evoloop Constitution
 
-Establish or refine the binding governance rules for an agentic project across its entire lifecycle. This skill creates and maintains two durable, versioned artifacts:
+Establish or adapt the unbreakable engineering process rules for an agentic project across its lifecycle. This skill creates and maintains two durable, versioned governance artifacts:
 
-- `.evoloop/constitution.md` — human- and agent-readable **Domain Invariants**, **Prompt & Memory Hygiene Rules**, and **Evaluation Integrity Rules**.
-- `.evoloop/config.yaml` — machine-readable paths, test commands, prompt budgets, protected/evaluator path classifications, and circuit-breaker / approval settings consumed by all `evoloop-*` scripts.
+- `.evoloop/memory/constitution.md` — human- and agent-readable **Core Engineering Principles**, **Operational Guardrails**, **Quality Gates**, and **Governance Rules** (precedence, amendments, versioning, and compliance).
+- `.evoloop/config.yaml` — machine-readable paths, test commands, prompt budgets, protected and evaluator path lists, and circuit-breaker settings consumed by every `evoloop-*` script.
 
+> **Strict Separation of Concerns:**
+> - **`.evoloop/memory/constitution.md` is 100% about the engineering process** (scope discipline, testable boundaries, prompt hygiene, anti-reward-hacking, offline test gates, commit traceability, and writing style).
+> - **Never document product-agent domain behavior in the constitution.** Define expected agent behavior in scenario definitions (`evals/datasets/*.yaml`) with `evoloop-scenarios`, and implement runtime rules in `SYSTEM_PROMPT`, `AGENTS.md`, and `skills/<domain>/SKILL.md`.
+>
 > **Role in Every Journey:**
-> - **Brownfield (existing repo):** Run `evoloop-constitution` **first**, before `evoloop-init`, to capture existing production invariants and exact repository paths.
-> - **Greenfield (new repo):** `evoloop-new` seeds `.evoloop/constitution.md` and `.evoloop/config.yaml` automatically; run `evoloop-constitution` right after scaffolding (before expanding scenarios) to replace generic defaults with domain-specific invariants.
-> - **Ongoing evolution:** Re-run `evoloop-constitution` whenever tools, policies, or edge cases change so prompts, scenarios, and evaluators evolve from a single source of truth.
+> - **Greenfield (new repo):** `evoloop-new` scaffolds `.evoloop/memory/constitution.md` with a default engineering process definition. Review it with `evoloop-constitution` and adapt its principles, budgets, and approval gates to match your team.
+> - **Brownfield (existing repo):** Run `evoloop-constitution` **first**, before `evoloop-init`, to establish your engineering governance, repository paths, and approval boundaries.
+> - **Ongoing governance:** Re-run `evoloop-constitution` only when engineering standards, prompt budgets, test gates, or approval rules change — not when you add agent tools, skills, or domain scenarios.
 
-## Why Constitution Quality Matters Downstream
+## Why Process Governance Matters Downstream
 
-Every downstream skill reads `.evoloop/constitution.md` and `.evoloop/config.yaml` first. Concrete, falsifiable invariants directly elevate generated artifact quality:
-- **`evoloop-scenarios`:** Translates each invariant into objective `grounded_any_of` tokens, anti-hallucination `forbidden_substrings`, `turn_assertions`, and deterministic `rubric_criteria` instead of brittle synonym lists.
-- **`evoloop-evaluate`:** Grounds 4-bucket root-cause triage (`analysis.md`) in explicit invariants and requires every item in `tasks.md` to cite which invariant it upholds and confirm it violates none.
-- **`evoloop-implement`:** Keeps `SYSTEM_PROMPT`, `AGENTS.md`, and `SKILL.md` concise via `budgets.max_system_prompt_words` and *refactor-over-append* discipline, while `check_scope.py` and `commit_section.py` enforce protected/evaluator path guards and `Eval:` git trailers.
-- **`evoloop-evolve`:** Enforces `.evolve-lock` human-approval pauses and circuit breakers so unattended loops optimize genuine agent quality rather than weakening tests (*reward hacking*).
+Every downstream skill reads `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` first:
+- **`evoloop-scenarios`:** Enforces the deterministic-against-semantic evaluation split (objective tokens in `grounded_any_of`, no brittle synonym lists) and `writing-guide.md` style rules.
+- **`evoloop-evaluate`:** Grounds four-bucket root-cause triage (`analysis.md`) in process discipline and requires every item in `tasks.md` to cite the applicable constitutional principles and confirm zero violations.
+- **`evoloop-implement`:** Enforces minimum viable diffs, `budgets.max_system_prompt_words`, consolidation over appends, offline regression tests, protected and evaluator path guards (`check_scope.py`), and atomic commits with `Eval:` Git trailers (`commit_section.py`).
+- **`evoloop-evolve`:** Enforces `.evolve-lock` human-approval pauses and circuit breakers so automated loops improve real agent quality instead of weakening scenarios or evaluators.
 
 ## Writing Style Requirement
 
-Before writing or editing any human-targeted document or code comment, read [`references/writing-guide.md`](./references/writing-guide.md). Apply its Simplified Technical English rules (active voice, simple tenses, imperative instructions, ≤ 20-word procedural and ≤ 25-word descriptive sentences, ≤ 3-word noun clusters, no Latin abbreviations, no slashes for `and`/`or`, no semicolons joining clauses, no parenthetical side thoughts, and properly placed `CAUTION` notices) to:
-- `.evoloop/constitution.md`
+Before you write or edit any human-targeted document or code comment, read [`references/writing-guide.md`](./references/writing-guide.md). Apply its Simplified Technical English rules (active voice, simple tenses, imperative instructions, 20-word procedural and 25-word descriptive sentence limits, 3-word noun cluster limit, no Latin abbreviations, no slashes for `and` or `or`, no semicolons joining clauses, no parenthetical side thoughts, and properly placed `CAUTION` notices) to:
+- `.evoloop/memory/constitution.md`
 - Comments in `.evoloop/config.yaml`
 - Any other generated or edited project documentation and code comments
 
 ## Workflow
 
 ### Step 1: Inspect the Target Project
-Read existing project documentation and code to avoid asking redundant questions:
-- `AGENTS.md`, `README.md`, `pyproject.toml`, `skills/**/SKILL.md`
-- Existing agent entry point(s) (e.g., `src/**/agent*.py`) and tool definitions
-- Existing `evals/`, `tests/`, or `evaluations/` directories (if any)
+Read existing project documentation and configuration to avoid asking redundant questions:
+- Existing `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` (if present)
+- `README.md`, build manifests (`pyproject.toml`, `pom.xml`, `build.gradle*`), and CI definitions
+- Existing agent entry points (for example, `src/**/agent*.py` or `src/main/java/**/*Agent.java`)
+- Existing `evals/`, `tests/`, or `evaluations/` directories (if present)
 
-### Step 2: Gather Missing Governance Decisions
-If any of the following cannot be inferred from the repo, ask the user concisely:
-1. **Domain Invariants:** What must the agent *always* or *never* do? (e.g., never hallucinate tool outputs, never manually convert units, always ask for clarification on vague inputs, strict scope boundaries).
-2. **Eager vs. Progressive Context:** Which invariants must stay in `system_prompt` (high-attention eager context) vs. `AGENTS.md` / `SKILL.md`?
-3. **Prompt Budget:** Target word ceiling for `system_prompt` (default: `120` words) to prevent `NEVER`-clause bloat.
-4. **Approval Boundary in Evolve Mode:** Default is pausing for human approval on **both** `Scenario Fixes` (`evals/datasets/**`) and `Evaluator/Judge` changes (`evals/evaluators/**`). Confirm whether to keep this default.
-5. **Judge Model:** Recommend configuring a separate, stronger `EVAL_JUDGE_MODEL` (via env var) when using a small local model for the agent under test.
+### Step 2: Gather Missing Engineering Governance Decisions
+If any of the following cannot be inferred from the repository, ask the user at most three concise questions:
+1. **Process Principles to Adapt:** Which engineering rules from the default template need adjustment or additions (for example, stack constraints, static-analysis gates, code coverage thresholds, or commit conventions)?
+2. **Prompt Budget:** Target word ceiling for `SYSTEM_PROMPT` (default: `120` words) to prevent `NEVER`-clause growth.
+3. **Approval Boundary in Evolve Mode:** Default pauses for human approval on **both** `protected_paths` (`.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, `evals/datasets/**`, live eval tests) and `evaluator_paths` (`evals/evaluators/**`). Confirm whether to keep this default.
+4. **Judge Model Independence:** Recommend configuring a separate, stronger `EVAL_JUDGE_MODEL` (via environment variable) when evaluating a small local model.
 
-### Step 3: Write `.evoloop/constitution.md` and `.evoloop/config.yaml`
-Use the templates in `templates/constitution.md` and `templates/config.yaml` as the structural baseline:
-- Replace all `<placeholder>` tokens with concrete project values.
-- Write **falsifiable, deterministic invariants** — avoid vague platitudes (*"be helpful"*) or ambiguous *"either X or Y"* branches; specify exact tool, refusal, or clarification behaviors so downstream scenario generation and triage stay sharp.
-- Ensure every path in `.evoloop/config.yaml` (`dataset`, `system_prompt_file`, `mutable_paths`, `protected_paths`, `evaluator_paths`) matches the repository layout.
-- Preserve the **Non-Negotiable Evaluation Integrity Rules** (immutable scenarios during evolve mode, no reward hacking, mandatory offline unit-test gate, refactor-over-append prompt discipline).
+*(Do not ask for product-agent domain rules here. Direct domain capabilities and tool policies to `skills/<domain>/SKILL.md`, `AGENTS.md`, and `evals/datasets/*.yaml` via `evoloop-scenarios`.)*
+
+### Step 3: Write or Update `.evoloop/memory/constitution.md` and `.evoloop/config.yaml`
+Use `templates/constitution.md` and `templates/config.yaml` as the structural baseline:
+- Replace all `<placeholder>` tokens (`<PROJECT_NAME>`, `<MAX_SYSTEM_PROMPT_WORDS>`, `<OFFLINE_TEST_CMD>`, `<DATE>`) with concrete project values.
+- Keep `.evoloop/memory/constitution.md` 100% focused on the engineering process. Remove any product-agent behavioral rules if migrating an older constitution.
+- Ensure every path in `.evoloop/config.yaml` (`constitution`, `dataset`, `system_prompt_file`, `mutable_paths`, `protected_paths`, `evaluator_paths`) matches the repository layout.
+- Keep `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` inside `governance.protected_paths`.
+- Bump the semantic version (`MAJOR.MINOR.PATCH`) and `Last Amended` date when amending an existing constitution.
 
 ### Step 4: Verify
-- Confirm `.evoloop/constitution.md` has no unresolved placeholders, follows `references/writing-guide.md`, and every invariant is concrete and testable.
+- Confirm `.evoloop/memory/constitution.md` has zero unresolved placeholders, contains zero product-agent domain rules, and follows `references/writing-guide.md`.
 - Confirm `.evoloop/config.yaml` parses cleanly as valid YAML and its comments follow `references/writing-guide.md`.
-- Summarize the key invariants, budgets, and protected paths for the user, and point to the appropriate next step (`evoloop-init` for brownfield repos without an eval harness, or `evoloop-scenarios` when the harness is already initialized).
+- Summarize the ratified principles, prompt budget, and protected paths for the user, and point to the next step (`evoloop-init` for brownfield repositories without an eval harness, or `evoloop-scenarios` to define agent behavior in scenario datasets).

@@ -34,6 +34,7 @@ STACK_DEFAULTS: dict[str, dict[str, Any]] = {
         "framework": "deepagents",
         "report_format": "pytest",
         "paths": {
+            "constitution": ".evoloop/memory/constitution.md",
             "harness": "evals/harness.py",
             "fakes": "evals/fakes.py",
             "offline_tests": "tests/test_eval_framework.py",
@@ -54,6 +55,8 @@ STACK_DEFAULTS: dict[str, dict[str, Any]] = {
                 "tests/test_eval_framework.py",
             ],
             "protected_paths": [
+                ".evoloop/memory/constitution.md",
+                ".evoloop/config.yaml",
                 "evals/datasets/**",
                 "tests/test_agentic_flows.py",
             ],
@@ -67,6 +70,7 @@ STACK_DEFAULTS: dict[str, dict[str, Any]] = {
         "framework": "custom",
         "report_format": "junit-xml",
         "paths": {
+            "constitution": ".evoloop/memory/constitution.md",
             "harness": "src/test/java/__PACKAGE_PATH__/evals/AgentAdapter.java",
             "offline_tests": "src/test/java/__PACKAGE_PATH__/evals/EvalFrameworkTest.java",
             "live_tests": "src/test/java/__PACKAGE_PATH__/evals/AgenticFlowEvalTest.java",
@@ -85,6 +89,8 @@ STACK_DEFAULTS: dict[str, dict[str, Any]] = {
                 "src/test/java/__PACKAGE_PATH__/evals/EvalFrameworkTest.java",
             ],
             "protected_paths": [
+                ".evoloop/memory/constitution.md",
+                ".evoloop/config.yaml",
                 "evals/datasets/**",
                 "src/test/java/__PACKAGE_PATH__/evals/AgenticFlowEvalTest.java",
             ],
@@ -157,6 +163,7 @@ def detect_project(target: Path) -> dict[str, Any]:
         "has_agents_md": (target / "AGENTS.md").is_file(),
         "has_skills_dir": (target / "skills").is_dir(),
         "has_evoloop_config": (target / ".evoloop" / "config.yaml").is_file(),
+        "has_evoloop_constitution": (target / ".evoloop" / "memory" / "constitution.md").is_file(),
         "suggested_skill": "evoloop-init",
     }
 

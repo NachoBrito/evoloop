@@ -12,7 +12,7 @@ Orchestrate the iterative evaluation-driven improvement loop with **defense-in-d
 To prevent context-window rot from raw pytest logs across multi-iteration runs, the coordinator **never reads raw `evaluations/<ts>/report` files directly** unless presenting an approval diff to the user. Instead:
 - The coordinator tracks state via `scripts/evolve_state.py` (`.evoloop/.evolve-lock` and `.evoloop/.evolve-state.json`).
 - Each **Evaluate** phase is dispatched to a fresh subagent (`evoloop-evaluate`) that returns only the timestamp, parsed metrics JSON path, and a 5-line summary.
-- Each **Implement** phase is dispatched to a fresh subagent (`evoloop-implement`) that receives only `.evoloop/constitution.md`, `.evoloop/config.yaml`, and `evaluations/<ts>/tasks.md`, applies safe sections, runs offline tests + `commit_section.py`, and returns the commit SHA(s).
+- Each **Implement** phase is dispatched to a fresh subagent (`evoloop-implement`) that receives only `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, and `evaluations/<ts>/tasks.md`, applies safe sections, runs offline tests + `commit_section.py`, and returns the commit SHA(s).
 
 ## Writing Style Requirement
 
@@ -23,7 +23,7 @@ Read [`../evoloop-constitution/references/writing-guide.md`](../evoloop-constitu
 ## Workflow
 
 ### Step 1: Initialize Evolve Session
-1. Read `.evoloop/constitution.md` and `.evoloop/config.yaml`.
+1. Read `.evoloop/memory/constitution.md` and `.evoloop/config.yaml`.
 2. Verify the working tree is clean (`git status --short`) and offline tests pass (`uv run pytest`).
 3. Start the evolve session and activate `.evoloop/.evolve-lock`:
    ```bash

@@ -1,7 +1,7 @@
 # __DOMAIN_TITLE__ Agent Rules
 
 > Eagerly loaded rules for **__PROJECT_NAME__** (`__DOMAIN__` domain).
-> Keep instructions crisp, deterministic, and aligned with `.evoloop/constitution.md`.
+> Keep instructions crisp, deterministic, and aligned with `evals/datasets/__DOMAIN___flows.yaml` and `skills/__DOMAIN__/SKILL.md`.
 
 ## Available Domain Tools
 

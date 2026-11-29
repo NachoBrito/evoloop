@@ -18,7 +18,7 @@ Before generating evaluation reports or editing formatter code, read [`../evoloo
 ## Workflow
 
 ### Step 1: Run the Native Evaluation Suite & Capture Raw Output
-1. Read `.evoloop/config.yaml` (`project.stack`, `project.report_format`, `commands.*`, `paths.*`) and `.evoloop/constitution.md`.
+1. Read `.evoloop/config.yaml` (`project.stack`, `project.report_format`, `commands.*`, `paths.*`) and `.evoloop/memory/constitution.md`.
 2. Create a timestamped directory `evaluations/<YYYY-MM-DD_HH-MM-SS>/`.
 3. Run the configured live evaluation command and save raw output:
    - **Python (`report_format: pytest`):**
@@ -72,7 +72,7 @@ Follow `templates/analysis.md`:
 Follow `templates/progress.md`: diff metrics and scenario outcomes against the prior run and grade each commit since the previous `HEAD`.
 
 ### Step 5: Write `evaluations/<ts>/tasks.md`
-Follow `templates/tasks.md` with the 3 strict sections (**Code Fixes**, **Skill & Agent Memory Updates**, **Scenario Updates**), citing constitutional invariants and tagging any evaluator edits `[REQUIRES APPROVAL: EVALUATOR]`.
+Follow `templates/tasks.md` with the 3 strict sections (**Code Fixes**, **Skill and Agent Memory Updates**, **Scenario Updates**), citing the applicable constitutional process principles and tagging any evaluator edits `[REQUIRES APPROVAL: EVALUATOR]`.
 
 ### Step 6: Update `evaluations/README.md`
 ```bash

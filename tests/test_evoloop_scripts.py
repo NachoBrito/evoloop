@@ -224,6 +224,10 @@ def test_check_scope_blocks_scenarios_and_evaluators_by_default():
     assert res_scen["allowed"] is False
     assert res_scen["blocked_scenarios"] == ["evals/datasets/billing_flows.yaml"]
 
+    res_const = scope_mod.check_scope([".evoloop/memory/constitution.md", ".evoloop/config.yaml"])
+    assert res_const["allowed"] is False
+    assert res_const["blocked_scenarios"] == [".evoloop/memory/constitution.md", ".evoloop/config.yaml"]
+
     res_eval = scope_mod.check_scope(["evals/evaluators/llm_judge.py"])
     assert res_eval["allowed"] is False
     assert res_eval["blocked_evaluators"] == ["evals/evaluators/llm_judge.py"]
@@ -541,14 +545,29 @@ def test_greenfield_python_deepagents_and_custom(tmp_path: Path):
     assert (da_dir / "src" / "billing_assistant" / "__main__.py").is_file()
     assert (da_dir / "AGENTS.md").is_file()
     assert (da_dir / "skills" / "billing" / "SKILL.md").is_file()
-    assert (da_dir / ".evoloop" / "constitution.md").is_file()
+    assert (da_dir / ".evoloop" / "memory" / "constitution.md").is_file()
+    assert not (da_dir / ".evoloop" / "constitution.md").exists()
     assert (da_dir / "evals" / "deepagents_adapter.py").is_file()
     assert (da_dir / "evaluations" / "README.md").is_file()
+
+    da_const = (da_dir / ".evoloop" / "memory" / "constitution.md").read_text(encoding="utf-8")
+    assert "## Core Principles" in da_const
+    assert "## Operational Guardrails" in da_const
+    assert "## Verification, Quality Gates, and Review Standards" in da_const
+    assert "## Governance" in da_const
+    assert "**Version**:" in da_const
+    assert "Domain Invariants" not in da_const
+    assert "Tool-Grounded Facts Only" not in da_const
+
+    da_skill = (da_dir / "skills" / "billing" / "SKILL.md").read_text(encoding="utf-8")
+    assert "## Behavioral Rules" in da_skill
+    assert "Tool-Grounded Facts Only" in da_skill
 
     da_readme = (da_dir / "README.md").read_text(encoding="utf-8")
     assert "# billing-assistant" in da_readme
     assert "uv run billing-assistant" in da_readme
     assert "src/billing_assistant/cli.py" in da_readme
+    assert ".evoloop/memory/constitution.md" in da_readme
 
     # Zero unresolved template placeholders in generated text files
     for gen_file in da_dir.rglob("*"):
@@ -556,6 +575,7 @@ def test_greenfield_python_deepagents_and_custom(tmp_path: Path):
             text = gen_file.read_text(encoding="utf-8")
             assert "__DOMAIN" not in text and "__PROJECT_NAME__" not in text and "__PACKAGE__" not in text
             assert "__RUN_APP_SECTION_MD__" not in text and "__PROJECT_LAYOUT_MD__" not in text
+            assert "__DATE__" not in text and "__BEHAVIOR_RULES_MD__" not in text
 
     # Every generated .py file compiles cleanly
     for py_file in da_dir.rglob("*.py"):
@@ -577,6 +597,9 @@ def test_greenfield_python_deepagents_and_custom(tmp_path: Path):
     assert cfg["project"]["name"] == "billing-assistant"
     assert cfg["project"]["stack"] == "python"
     assert cfg["project"]["framework"] == "deepagents"
+    assert cfg["paths"]["constitution"] == ".evoloop/memory/constitution.md"
+    assert ".evoloop/memory/constitution.md" in cfg["governance"]["protected_paths"]
+    assert ".evoloop/config.yaml" in cfg["governance"]["protected_paths"]
     assert cfg["paths"]["system_prompt_file"] == "src/billing_assistant/agent.py"
 
     # 2. Python custom framework — verify runtime invariants directly offline
@@ -693,7 +716,8 @@ def test_greenfield_java_maven_and_gradle(tmp_path: Path):
     assert (mvn_dir / "pom.xml").is_file()
     assert (mvn_dir / "AGENTS.md").is_file()
     assert (mvn_dir / "skills" / "orders" / "SKILL.md").is_file()
-    assert (mvn_dir / ".evoloop" / "constitution.md").is_file()
+    assert (mvn_dir / ".evoloop" / "memory" / "constitution.md").is_file()
+    assert not (mvn_dir / ".evoloop" / "constitution.md").exists()
     assert (mvn_dir / "src/main/resources/application.yml").is_file()
     assert (mvn_dir / "src/main/java/com/acme/orders/Application.java").is_file()
     assert (mvn_dir / "src/main/java/com/acme/orders/OrdersConfig.java").is_file()
@@ -1090,6 +1114,6 @@ def test_writing_guide_bundled_and_referenced_by_all_skills():
 
     for tmpl in (
         SKILLS_ROOT / "evoloop-constitution" / "templates" / "constitution.md",
-        SKILLS_ROOT / "evoloop-new" / "templates" / "common" / ".evoloop" / "constitution.md",
+        SKILLS_ROOT / "evoloop-new" / "templates" / "common" / ".evoloop" / "memory" / "constitution.md",
     ):
         assert "writing-guide.md" in tmpl.read_text(encoding="utf-8")

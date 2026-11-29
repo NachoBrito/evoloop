@@ -13,7 +13,8 @@ Derived from [analysis.md](./analysis.md) and [progress.md](./progress.md) (raw 
      and specify the offline regression unit test in `tests/test_eval_framework.py`. -->
 
 - [ ] **<Task summary>** (`<file_path>`):
-  - *Constitutional check:* Upholds `<Invariant #>`. Respects `max_system_prompt_words` budget. Violates zero invariants.
+  - *Behavioral target:* Satisfies failing scenario `<case_id>` (`<failed_evaluator>`).
+  - *Constitutional check:* Upholds `<Principle # and name>`. Respects `max_system_prompt_words` budget and scope discipline. Violates zero principles.
   - *Verification:* `<Offline unit test or targeted check>`
 
 ---

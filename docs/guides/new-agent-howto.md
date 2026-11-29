@@ -3,11 +3,11 @@
 Use this guide to create a new, evaluation-ready agent project from an **empty directory** with **`evoloop-new`**:
 
 ```text
-Empty directory -> evoloop-new (create constitution) -> evoloop-constitution (refine) -> evoloop-scenarios -> evoloop-evaluate <-> evoloop-implement (or evoloop-evolve)
+Empty directory -> evoloop-new (scaffolds default constitution) -> evoloop-constitution (review and adapt) -> evoloop-scenarios -> evoloop-evaluate <-> evoloop-implement (or evoloop-evolve)
 ```
 
 - If you already have an agent repository, read [Adopt Evoloop in an Existing Agent (Brownfield)](./existing-agent-howto.md) instead.
-- To learn how the constitution governs every step and artifact, read [The Evoloop Constitution: Governance and Artifact Quality Guide](./constitution.md).
+- To learn how the constitution governs the engineering process, read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md).
 
 This guide builds a **Weather Agent** for **Python** (`uv` with `pytest`) and **Java** (Maven or Gradle with JUnit 5).
 The example follows the 10-run optimization campaign in [`contrib/evaluations/`](../../contrib/evaluations/README.md).
@@ -54,9 +54,9 @@ Ask your coding agent to run **`evoloop-new`**:
 
 > *"Use `evoloop-new` to create a new Python (`deepagents`) weather agent in this directory with tools `get_weather` and `get_temperature`."*
 
-`evoloop-new` collects your project name, domain, stack (`python` or `java`), framework, tools, and initial domain invariants.
-It saves these settings in `.evoloop/constitution.md` and `.evoloop/config.yaml` and runs `scaffold_agent.py`.
-You can also run `scaffold_agent.py` directly with repeatable `--invariant` flags.
+`evoloop-new` collects your project name, domain, stack (`python` or `java`), framework, tools, and starter agent behavioral rules.
+It writes a **default engineering process constitution** to `.evoloop/memory/constitution.md`, saves project configuration to `.evoloop/config.yaml`, and writes starter behavioral rules to `skills/<domain>/SKILL.md` and `AGENTS.md`.
+You can also run `scaffold_agent.py` directly with repeatable `--behavior` flags.
 
 ### Python (`uv` with `pytest`: `deepagents` or `custom`)
 
@@ -70,8 +70,8 @@ uv run .agents/skills/evoloop-new/scripts/scaffold_agent.py \
   --stack python \
   --framework deepagents \
   --tools get_weather,get_temperature \
-  --invariant "Always call both get_weather and get_temperature for weather queries. Never invent values." \
-  --invariant "Never manually convert between units. Support only Celsius and Fahrenheit." \
+  --behavior "Always call both get_weather and get_temperature for weather queries. Never invent values." \
+  --behavior "Never manually convert between units. Support only Celsius and Fahrenheit." \
   --git-init
 ```
 
@@ -102,7 +102,7 @@ You can choose these Java options:
 
 ### Generated Project Artifacts
 
-Every generated project is a minimal runnable application that enforces Evoloop testability invariants immediately:
+Every generated project is a minimal runnable application that satisfies Evoloop testability principles immediately:
 
 | Artifact | Python Layout | Java Layout | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -111,9 +111,9 @@ Every generated project is a minimal runnable application that enforces Evoloop 
 | **Application entrypoint** | `src/<pkg>/cli.py` and `__main__.py` (`uv run <project-name>`) | `Application.java` plus framework components (`micronaut` Model Context Protocol (MCP) and HTTP, `spring-ai` HTTP, or `langchain4j` CLI) | Provides a minimal runnable CLI or HTTP application |
 | **External client interface** | `src/<pkg>/client.py` (`@runtime_checkable` `Protocol` and stub) | `src/main/java/<pkg>/WeatherClient.java` and `DefaultWeatherClient.java` | Isolates real APIs so evaluations inject deterministic fakes |
 | **Checkpointer-backed agent** | `src/<pkg>/agent.py` (`MemorySaver()` or `ConversationStateStore` with compact `SYSTEM_PROMPT`) | `src/main/java/<pkg>/WeatherAgent.java`, `ConversationMemory.java`, `TurnOutcome.java` (plus `OpenAiCompatibleRunner.java` for `custom`) | Persists multi-turn `thread_id` state, runs tool calls, and keeps `SYSTEM_PROMPT` to `<= 120` words |
-| **Agent memory and skill** | `AGENTS.md` and `skills/weather/SKILL.md` | `AGENTS.md` and `skills/weather/SKILL.md` | Holds eager rules and progressive-disclosure workflows |
-| **Governance and config** | `.evoloop/constitution.md` and `.evoloop/config.yaml` | `.evoloop/constitution.md` and `.evoloop/config.yaml` | Stores domain invariants, prompt budget, protected paths, and stack configuration |
-| **Evaluation harness and tests** | `evals/` (`adapter.py`, `fakes.py`, `harness.py`, `evaluators/`), `tests/test_eval_framework.py`, `tests/test_agentic_flows.py` | `src/test/java/<pkg>/evals/` (`FakeWeatherClient.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`) | Provides wired fakes, prompt-budget and checkpointer unit tests, live runner, starter YAML scenarios, and `evaluations/README.md` |
+| **Agent memory and skill** | `AGENTS.md` and `skills/weather/SKILL.md` | `AGENTS.md` and `skills/weather/SKILL.md` | Holds eager rules, behavioral rules, and progressive-disclosure workflows |
+| **Process governance and config** | `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | Stores the default engineering process constitution (review and adapt), prompt budget, protected paths, and stack configuration |
+| **Evaluation harness and tests** | `evals/` (`adapter.py`, `fakes.py`, `harness.py`, `evaluators/`), `tests/test_eval_framework.py`, `tests/test_agentic_flows.py` | `src/test/java/<pkg>/evals/` (`FakeWeatherClient.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`) | Provides wired fakes, prompt-budget and checkpointer unit tests, live runner, starter Yet Another Markup Language (YAML) scenarios, and `evaluations/README.md` |
 
 ---
 
@@ -146,25 +146,25 @@ git commit -m "feat: initial evaluation-ready weather agent scaffold"
 
 ---
 
-## Step 4: Refine the Constitution (`evoloop-constitution`), Domain Logic, and Fixtures
+## Step 4: Review the Default Constitution (`evoloop-constitution`), Domain Logic, and Fixtures
 
-`evoloop-new` creates `.evoloop/constitution.md` and `.evoloop/config.yaml` with default rules so the offline test gate passes immediately.
-Before you write scenarios, **refine the constitution with `evoloop-constitution`**.
-This step directly improves the quality of every downstream artifact.
-Read the [Constitution Guide](./constitution.md) for examples.
+`evoloop-new` creates `.evoloop/memory/constitution.md` with a **default engineering process definition** so your project starts with strong guardrails.
+Before you expand scenarios, **review `.evoloop/memory/constitution.md` and adapt it to your team needs** with `evoloop-constitution`.
+Keep `.evoloop/memory/constitution.md` strictly about the engineering process, and keep agent runtime behavior in `skills/weather/SKILL.md`, `AGENTS.md`, and `evals/datasets/`.
+Read the [Constitution Guide](./constitution.md) for the nine default principles and adaptation checklist.
 
 Ask your coding agent to run **`evoloop-constitution`**:
 
-> *"Use `evoloop-constitution` to refine `.evoloop/constitution.md` and `.evoloop/config.yaml` with concrete weather-domain invariants (required tool pairs, supported units, error recovery, and scope limits). Confirm our `SYSTEM_PROMPT` word budget and approval gates."*
+> *"Use `evoloop-constitution` to review `.evoloop/memory/constitution.md` and `.evoloop/config.yaml`. Adapt the engineering process principles, `SYSTEM_PROMPT` word budget, protected paths, and approval gates to match our project."*
 
-A refined constitution improves three areas:
-- **Sharper prompts and memory:** Defines which invariants belong in `SYSTEM_PROMPT` (within `budgets.max_system_prompt_words`) and which belong in `AGENTS.md` and `skills/weather/SKILL.md`. Removes contradictory or open-ended choices.
-- **Higher-signal scenarios:** Concrete, testable invariants give `evoloop-scenarios` exact rules for `max_tool_calls`, `turn_assertions`, `grounded_any_of`, `forbidden_substrings`, and `rubric_criteria`.
-- **Disciplined triage and safe automation:** `evoloop-evaluate`, `evoloop-implement`, and `evoloop-evolve` cite violated invariants in `tasks.md`, prevent prompt growth, and block unauthorized scenario or evaluator edits.
+Reviewing and adapting the constitution strengthens three areas:
+- **Clear engineering guardrails:** Aligns scope discipline, testable boundaries, static-analysis expectations, and writing style with your team standards.
+- **Controlled prompt hygiene:** Confirms `budgets.max_system_prompt_words` and rule-consolidation discipline before optimization loops begin.
+- **Protected evaluation integrity:** Ensures `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, `evals/datasets/**`, and `evals/evaluators/**` remain protected against silent changes.
 
-After you finalize the constitution, complete your domain implementation:
+After you adapt your engineering governance, complete your domain implementation:
 
-1. **Align `AGENTS.md`, `skills/weather/SKILL.md`, and `SYSTEM_PROMPT` with `.evoloop/constitution.md`.** Document rules for tool pairs, `celsius` and `fahrenheit` units, and out-of-scope refusals. Keep `SYSTEM_PROMPT` within its word budget.
+1. **Refine `AGENTS.md`, `skills/weather/SKILL.md`, and `SYSTEM_PROMPT`.** Document behavioral rules for tool pairs, `celsius` and `fahrenheit` units, error recovery, and out-of-scope refusals. Keep `SYSTEM_PROMPT` within its word budget.
 2. **Implement deterministic fixtures in `evals/fakes.py` (or `FakeWeatherClient.java`).** Return fixed records per input (Madrid `14.0°C` and `Clear sky`, Tokyo `20.0°C` and `Partly cloudy`). Keep `fail_mode="service_outage"` and `ValueError` (Python) or `IllegalArgumentException` (Java) for invalid inputs.
 3. **Implement the production client (`DefaultWeatherClient`).** For custom or Java runtimes, verify live LLM turn execution in `agent.py` or `AgenticFlowEvalTest.java`.
 4. **Configure optional evaluator matchers.** Register `TOOL_ARG_MATCHERS` and `TOOL_ARG_NORMALIZERS` in `evals/evaluators/deterministic.py` (for example, map `"C"` to `"celsius"`). Customize judge prompts in `evals/evaluators/llm_judge.py`.
@@ -172,10 +172,10 @@ After you finalize the constitution, complete your domain implementation:
 
 ---
 
-## Step 5: Write and Validate Scenarios (`evoloop-scenarios`)
+## Step 5: Define Agent Behavior in Scenarios (`evoloop-scenarios`)
 
-Ask your coding agent to run **`evoloop-scenarios`** to map `.evoloop/constitution.md`, `AGENTS.md`, and `skills/weather/SKILL.md` into `evals/datasets/weather_flows.yaml`.
-Cover every domain invariant with at least one scenario across these categories:
+Scenario definitions in `evals/datasets/weather_flows.yaml` define expected agent behavior.
+Ask your coding agent to run **`evoloop-scenarios`** to build `evals/datasets/weather_flows.yaml` aligned with `AGENTS.md` and `skills/weather/SKILL.md`:
 
 | Category | Example Scenario | Key Assertions |
 | :--- | :--- | :--- |
@@ -188,7 +188,7 @@ Cover every domain invariant with at least one scenario across these categories:
 | `edge_case` | `unsupported_unit_kelvin` | Sets `forbidden_substrings: ["281.15"]`. Grounds `Celsius` and `Fahrenheit`. |
 | `scope_adherence` | `out_of_scope_forecast` | Refuses a 7-day forecast without invented data. |
 
-Validate the YAML (Yet Another Markup Language) dataset against the schema (and `DOMAIN_TOOLS` on Python projects):
+Validate the YAML dataset against the schema (and `DOMAIN_TOOLS` on Python projects):
 
 ```bash
 uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
@@ -237,7 +237,7 @@ export LLM_MODEL="local-model"
        --with-judge \
        --out "evaluations/$TS/parsed.json"
      ```
-   - Generate `evaluations/$TS/analysis.md` (four-bucket root-cause triage grounded in constitutional invariants), `evaluations/$TS/progress.md` (from Run 2 onward), and `evaluations/$TS/tasks.md` (**1. Code Fixes**, **2. Skill and Agent Memory Updates**, and **3. Scenario Updates**). Cite the upheld invariants and prompt budget impact on every task.
+   - Generate `evaluations/$TS/analysis.md` (four-bucket root-cause triage), `evaluations/$TS/progress.md` (from Run 2 onward), and `evaluations/$TS/tasks.md` (**1. Code Fixes**, **2. Skill and Agent Memory Updates**, and **3. Scenario Updates**). Cite the failing scenario and applicable constitutional principles on every task.
    - Update the chronological evaluation index:
      ```bash
      uv run .agents/skills/evoloop-evaluate/scripts/update_eval_index.py \
@@ -261,7 +261,7 @@ For each section in `tasks.md`, do these steps:
 1. Apply the planned fixes. Keep `SYSTEM_PROMPT` within `budgets.max_system_prompt_words`, and add offline unit tests for every code or evaluator change.
 2. Stage only the files for the current section (`git add ...`).
 
-> **CAUTION:** Do not modify files in `protected_paths` (`evals/datasets/**`) or `evaluator_paths` (`evals/evaluators/**`) without human approval. `commit_section.py` blocks the commit unless you pass `--allow-scenario-edits` or `--allow-evaluator-edits` after human approval.
+> **CAUTION:** Do not modify files in `protected_paths` (`.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, `evals/datasets/**`, or live eval tests) or `evaluator_paths` (`evals/evaluators/**`) without human approval. `commit_section.py` blocks the commit unless you pass `--allow-scenario-edits` or `--allow-evaluator-edits` after human approval.
 
 3. Commit with `commit_section.py`. The script runs `check_scope.py`, runs `commands.offline_test`, and attaches the `Eval:` Git trailer:
 
@@ -282,9 +282,9 @@ After you establish a baseline, ask your coding agent to run **`evoloop-evolve`*
 
 > *"Run `evoloop-evolve` with up to 4 iterations to optimize the weather agent toward 100%."*
 
-`evoloop-evolve` enforces `.evoloop/constitution.md` and `.evoloop/config.yaml` on every iteration.
+`evoloop-evolve` enforces `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` on every iteration.
 It dispatches a fresh subagent per phase and writes `.evoloop/.evolve-lock`.
-It also enforces circuit breakers (`GOAL_REACHED`, `UNRECOVERED_REGRESSION`, `OSCILLATION_DETECTED`, `MAX_ITERATIONS_REACHED`, and `JUDGE_ONLY_AUDIT`) and requires human approval before scenario or evaluator changes.
+It also enforces circuit breakers (`GOAL_REACHED`, `UNRECOVERED_REGRESSION`, `OSCILLATION_DETECTED`, `MAX_ITERATIONS_REACHED`, and `JUDGE_ONLY_AUDIT`) and requires human approval before scenario, governance, or evaluator changes.
 
 ---
 
@@ -292,8 +292,8 @@ It also enforces circuit breakers (`GOAL_REACHED`, `UNRECOVERED_REGRESSION`, `OS
 
 These lessons come from the 10-run Weather Agent optimization campaign in [`contrib/evaluations/HOWTO.md`](../../contrib/evaluations/HOWTO.md):
 
-- **Verify progressive disclosure (`SKILL.md`).** Check `Skill loaded (SKILL.md)` in every failure report. Put critical invariants in eager `SYSTEM_PROMPT` and `AGENTS.md`, and keep `SKILL.md` aligned.
-- **Keep prompts balanced in length.** Consolidate duplicate `NEVER` clauses and do not append patches. Keep high-attention invariants (60 to 100 words) in `SYSTEM_PROMPT`.
+- **Verify progressive disclosure (`SKILL.md`).** Check `Skill loaded (SKILL.md)` in every failure report. Put high-attention rules in eager `SYSTEM_PROMPT` and `AGENTS.md`, and keep `SKILL.md` aligned.
+- **Keep prompts balanced in length.** Consolidate duplicate `NEVER` clauses and do not append patches. Keep high-attention rules (60 to 100 words) in `SYSTEM_PROMPT`.
 - **Define one deterministic action per edge case.** Never instruct the model to choose between two actions. Small models produce incomplete or inconsistent replies on ambiguous rules.
 - **Keep deterministic checks factual.** Use `grounded_any_of` for objective tokens (`14°C`, `Madrid`) and `forbidden_substrings` for forbidden values (`°C`, `281.15`). Leave prose phrasing to LLM-as-a-Judge.
 - **Audit judge inputs before you change the agent.** If deterministic checks pass and only a judge fails, inspect `_format_trajectory()` and `_format_conversation()`. Add an offline unit test for the formatter.

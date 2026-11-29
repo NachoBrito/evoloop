@@ -17,7 +17,12 @@ from typing import Any
 
 import yaml
 
-DEFAULT_PROTECTED = ["evals/datasets/**", "tests/test_agentic_flows.py"]
+DEFAULT_PROTECTED = [
+    ".evoloop/memory/constitution.md",
+    ".evoloop/config.yaml",
+    "evals/datasets/**",
+    "tests/test_agentic_flows.py",
+]
 DEFAULT_EVALUATORS = ["evals/evaluators/**"]
 
 
