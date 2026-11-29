@@ -3,7 +3,7 @@
 Use this guide to add **`evoloop`** to an **existing** Python or Java agent repository without changes to runtime code:
 
 ```text
-Existing repository -> evoloop-constitution -> evoloop-init (detect and create evals only) -> evoloop-scenarios -> evoloop-evaluate <-> evoloop-implement (or evoloop-evolve)
+Existing repository -> evoloop-constitution -> evoloop-init (detect and create evals only) -> Connect adapter -> Run the Self-Healing Loop
 ```
 
 - If you start from an empty directory, read [Create a New Agent from Scratch (Greenfield)](./new-agent-howto.md) instead.
@@ -58,13 +58,7 @@ It asks only for missing engineering governance decisions and creates two files:
 - **`.evoloop/memory/constitution.md`:** Records your unbreakable **Core Engineering Principles**, **Operational Guardrails**, **Decision-Ready Diff Audit Gate**, and **Governance** rules. Keep it 100% about the engineering process, never about product-agent domain behavior.
 - **`.evoloop/config.yaml`:** Stores paths, test commands, `budgets.max_system_prompt_words`, path lists (`mutable_paths`, `protected_paths`, `evaluator_paths`), and thresholds for `evolve` circuit breakers and approvals.
 
-### Effect on Later Steps
-
-- **Accurate initialization (`evoloop-init`):** Preserves your custom path boundaries, budgets, and approval settings.
-- **Clean scenarios (`evoloop-scenarios`):** Enforces the split between objective deterministic checks (`grounded_any_of`, `forbidden_substrings`) and Large Language Model (LLM) judge rubrics while you define agent behavior in Yet Another Markup Language (YAML) datasets.
-- **Focused triage and clean fixes (`evoloop-evaluate` and `evoloop-implement`):** Grounds every task in `tasks.md` in failing scenarios and constitutional process principles. Enforces minimum viable diffs, prompt budgets, protected-path scope guards, and `Eval:` Git trailers.
-- **Safe automation (`evoloop-evolve`):** Blocks automated loops from edits to governance files, scenarios, or evaluators until you review raw `report` evidence and grant approval.
-
+When you create these files first, `evoloop-init` preserves your custom path boundaries, budgets, and approval settings automatically.
 Read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md) for the nine core principles and maintenance checklist.
 
 ---
@@ -129,12 +123,9 @@ Commit your `.evoloop/` configuration and your new evaluation harness.
 
 ---
 
-## Step 5: Define Scenarios and Run the Evaluation Loop
+## Next Step: Run the Self-Healing Loop
 
-After all offline tests pass, run the evaluation-driven optimization loop through Evoloop skills:
+Your repository now has engineering governance files, a connected evaluation harness, passing offline tests, and a clean Git history.
 
-1. **Define agent behavior in scenarios (`evoloop-scenarios`):** Capture expected agent behavior from `AGENTS.md`, `skills/**/SKILL.md`, and production edge cases in `evals/datasets/<domain>_flows.yaml` and validate the dataset automatically.
-2. **Run evaluations (`evoloop-evaluate`):** Execute live evaluations (`--run-live-agent` for Python or `-DrunLiveAgent=true` for Java), generate schema-validated `parsed.json`, triage failures into `analysis.md`, `progress.md`, and `tasks.md`, and update `evaluations/README.md`.
-3. **Implement fixes (`evoloop-implement`):** Apply tasks section by section with scope discipline, prompt budgets, protected-path guards, the offline test gate, and atomic commits with `Eval:` Git trailers.
-4. **Automate iterations (`evoloop-evolve`, optional):** Run bounded loops with fresh subagents and circuit breakers. Require human approval for governance, scenario, or evaluator changes.
-5. **Maintain governance (`evoloop-constitution`):** Amend `.evoloop/memory/constitution.md` only when engineering process standards, prompt budgets, or approval gates change. For new tools or agent policies, update `skills/**/SKILL.md`, `AGENTS.md`, and `evals/datasets/` instead.
+Continue with [Run the Self-Healing Loop (`evoloop-evolve`)](./evolve-howto.md).
+That guide covers scenario definitions (`evoloop-scenarios`), live evaluations (`evoloop-evaluate`), traceable fixes (`evoloop-implement`), and automated loops (`evoloop-evolve`).
