@@ -276,14 +276,26 @@ After your initial suite reaches `100%`, repeat the same loop for ongoing engine
 
 ### Add a New Feature, Skill, or Tool
 
-1. Add any new tool interfaces, production stubs, and deterministic fake records in `evals/fakes.py` (or `Fake<Domain>Client.java`).
-2. Register new tool names in `DOMAIN_TOOLS` inside `evals/harness.py` (or `AgenticFlowEvalTest.java`).
-3. Create or update `skills/<skill-name>/SKILL.md` with clear behavioral rules, workflow steps, and a trigger `description`.
-4. Define scenarios for positive triggers, edge cases, error recovery, and scope limits with `evoloop-scenarios`.
-5. Validate the dataset, verify the offline test gate, and commit.
-6. Run `evoloop-evolve` to refine the agent until both new and existing scenarios pass.
+Use the scenario-first workflow so a failing evaluation drives every new tool or skill (Principle 1 in `.evoloop/memory/constitution.md`):
 
-Read [Complete Examples](#complete-examples) below for full walkthroughs of behavior tuning and new skill additions.
+1. Define a failing outcome scenario first with `evoloop-scenarios`.
+   Assert the expected grounded facts, `forbidden_substrings`, and `rubric_criteria`.
+   Leave unbuilt tool names out of `expected_tool_calls`, and use `trajectory_match_mode: superset` when existing tools already apply.
+2. Validate the dataset, verify the offline test gate, and commit the baseline scenario.
+3. Run `evoloop-evaluate` to observe the failure in `analysis.md` and generate `tasks.md`.
+   Principle 4 and Principle 6 guide the agent to propose a deterministic tool behind an injectable interface.
+   The agent avoids prompt patches for deterministic logic.
+4. Review `tasks.md` and confirm any Escalation Protocol items, such as new dependencies or architectural changes.
+5. Run `evoloop-implement` to add the tool interface, deterministic fake, `DOMAIN_TOOLS` entry, offline tests, and `skills/<skill-name>/SKILL.md`.
+   All of these files belong to `governance.mutable_paths` in `.evoloop/config.yaml`.
+6. Update the dataset with `evoloop-scenarios` to assert the new tool in `expected_tool_calls` and add error-recovery cases.
+   Validate the dataset and commit the updates.
+7. Run `evoloop-evolve` to refine the agent until all new and existing scenarios pass at `100%`.
+
+If you already know the exact tool contract, add the tool, fake, `DOMAIN_TOOLS` entry, and skill first.
+Then define the scenarios and run `evoloop-evolve`.
+
+Read [Complete Examples](#complete-examples) below for full walkthroughs of behavior tuning and scenario-first tool additions.
 
 ### Fix a Production Bug
 
@@ -441,30 +453,98 @@ cat evaluations/README.md
 
 ---
 
-### Example 2: Add a New Skill and Tools to Increase Agent Capabilities
+### Example 2: Add a New Skill and Tool with Scenario-First Development
 
 **Goal:** Extend the Weather Agent with a **Packing Advice** capability that checks weather alerts before it recommends travel items.
-This example adds one new tool (`get_weather_alerts`) and one progressive skill (`skills/packing-advice/SKILL.md`).
+This example starts with a failing outcome scenario.
+`evoloop-evaluate` then proposes a deterministic alert tool (`get_weather_alerts`) and progressive skill (`skills/packing-advice/SKILL.md`).
+You implement both with `evoloop-implement`, tighten the scenarios, and reach `100%` with `evoloop-evolve`.
 Notice that `.evoloop/memory/constitution.md` stays untouched because the engineering process did not change.
 
-#### 2.1 Add the New Tool, Fakes, Harness Registration, and Skill File
+#### 2.1 Define a Failing Outcome Scenario First (`evoloop-scenarios`)
 
-Complete four setup changes so the new capability is testable offline:
+Start with a scenario that captures the missing behavior without naming an unbuilt tool in `expected_tool_calls`.
+Ask your coding agent to add `packing_advice_happy_path` to `evals/datasets/weather_flows.yaml`:
+
+> *"Use `evoloop-scenarios` to add an initial outcome scenario `packing_advice_happy_path` to `evals/datasets/weather_flows.yaml`. Require weather and temperature lookups for London, expect the grounded `"flood advisory"` alert, and use `trajectory_match_mode: superset` so a new alert tool stays allowed. Then validate the dataset."*
+
+The agent adds this scenario to `evals/datasets/weather_flows.yaml`:
+
+```yaml
+  - id: packing_advice_happy_path
+    description: Recommend packing items for London using weather, temperature, and active weather alerts.
+    category: happy_path
+    turns:
+      - "What should I pack for London tomorrow?"
+    expected_tool_calls:
+      - name: get_weather
+        args: { city: "London" }
+      - name: get_temperature
+        args: { city: "London", unit: "celsius" }
+    trajectory_match_mode: superset
+    max_tool_calls: 4
+    allow_duplicate_calls: false
+    grounded_any_of:
+      - ["London"]
+      - ["11°C", "11.0°C"]
+      - ["rain", "rainy"]
+      - ["flood advisory", "Flood advisory"]
+    rubric_criteria: >
+      Look up weather, temperature, and active weather alerts for London.
+      Recommend rain gear grounded in the 11°C rain forecast and explicitly mention the flood advisory.
+```
+
+After `evoloop-scenarios` validates the dataset against the existing `DOMAIN_TOOLS`, run offline tests and commit the failing baseline:
+
+```bash
+uv run pytest
+git add evals/datasets/weather_flows.yaml
+git commit -m "test: add failing packing-advice outcome scenario"
+```
+
+#### 2.2 Evaluate the Failure and Let the Agent Propose the Tool (`evoloop-evaluate`)
+
+Ask your coding agent to run **`evoloop-evaluate`**:
+
+> *"Run `evoloop-evaluate` against `evals/datasets/weather_flows.yaml` and produce `analysis.md` and `tasks.md`."*
+
+The evaluation produces concrete evidence and a constitutional fix plan:
+
+- `packing_advice_happy_path` passes existing weather tool calls, but fails `groundedness` and `response_quality` because the agent has no alert data.
+- `analysis.md` places the failure in Bucket 1 (Code, Harness, and Agent Runtime) and Bucket 3 (Skill and Agent Memory Gap).
+- **Principle 4 (Deterministic First)** and **Principle 6 (Tools as Typed, Injectable Contracts)** guide the fix plan in `tasks.md`.
+  The agent proposes a deterministic `get_weather_alerts` tool behind `WeatherClient` instead of a prompt patch:
+  - **Section 1 (Code Fixes):** Add `get_weather_alerts` to `WeatherClient` and `DefaultWeatherClient`, and register it in `create_weather_agent()`.
+    Add deterministic alert fixtures to `evals/fakes.py`, add `"get_weather_alerts"` to `DOMAIN_TOOLS`, and add offline unit tests.
+  - **Section 2 (Skill and Agent Memory Updates):** Add `skills/packing-advice/SKILL.md` with clear trigger rules and workflow steps.
+
+#### 2.3 Implement the Proposed Tool, Fake, and Skill (`evoloop-implement`)
+
+> **CAUTION:** Review `tasks.md` before you run `evoloop-implement`. Unreviewed dependencies or architectural changes, such as a Model Context Protocol (MCP) server, violate the Escalation Protocol and increase blast radius. Confirm those proposals explicitly before implementation.
+
+Review `evaluations/<ts>/tasks.md`, then ask your coding agent to run **`evoloop-implement`**:
+
+> *"Run `evoloop-implement` on `evaluations/<ts>/tasks.md` to implement the approved Code Fixes and Skill Updates."*
+
+All target files (`src/**`, `evals/fakes.py`, `evals/harness.py`, `skills/**`, and `tests/test_eval_framework.py`) sit in `governance.mutable_paths`.
+`evoloop-implement` applies both sections, runs `uv run pytest`, and commits each section atomically with an `Eval:` trailer:
 
 1. **Client interface and tool (`src/my_weather_agent/client.py` and `agent.py`):**
-   - Add `get_weather_alerts(self, city: str) -> list[str]` to `WeatherClient` and `DefaultWeatherClient`.
-   - Register the `get_weather_alerts` tool in `create_weather_agent()`.
+   - Adds `get_weather_alerts(self, city: str) -> list[str]` to `WeatherClient` and `DefaultWeatherClient`.
+   - Registers the `get_weather_alerts` tool in `create_weather_agent()`.
 2. **Deterministic fake (`evals/fakes.py`):**
-   - Return deterministic alerts per city (for example, `["Flood advisory"]` for `"London"` and `[]` for `"Madrid"`).
-   - Raise the same outage error when `fail_mode == "service_outage"`.
+   - Returns deterministic alerts per city (`["Flood advisory"]` for `"London"` and `[]` for `"Madrid"`).
+   - Raises the same outage error when `fail_mode == "service_outage"`.
 3. **Harness tool set (`evals/harness.py`):**
-   - Add `"get_weather_alerts"` to `DOMAIN_TOOLS`:
+   - Adds `"get_weather_alerts"` to `DOMAIN_TOOLS`:
      ```python
      DOMAIN_TOOLS: frozenset[str] = frozenset(
          {"get_weather", "get_temperature", "get_weather_alerts"}
      )
      ```
-4. **Initial skill file (`skills/packing-advice/SKILL.md`):**
+4. **Offline unit tests (`tests/test_eval_framework.py`):**
+   - Verifies the fake alert records and outage mode locally.
+5. **Initial skill file (`skills/packing-advice/SKILL.md`):**
    ```markdown
    ---
    name: packing-advice
@@ -487,13 +567,12 @@ Complete four setup changes so the new capability is testable offline:
    3. If any tool fails, report the outage for that city and state zero fabricated values.
    ```
 
-Run `uv run pytest` to verify the updated client, fake, and harness pass offline tests.
+#### 2.4 Tighten Scenarios for Tool Trajectory and Outages (`evoloop-scenarios`)
 
-#### 2.2 Define Positive and Boundary Scenarios (`evoloop-scenarios`)
+Now that `get_weather_alerts` exists in `DOMAIN_TOOLS`, tighten `packing_advice_happy_path` to assert the alert tool explicitly and add an outage scenario.
+Ask your coding agent to run **`evoloop-scenarios`**:
 
-Ask your coding agent to add scenarios that define the new packing-advice behavior:
-
-> *"Use `evoloop-scenarios` to add `packing_advice_happy_path` and `packing_advice_alerts_outage` to `evals/datasets/weather_flows.yaml`. Assert observable domain tools and grounded facts, then validate the dataset."*
+> *"Use `evoloop-scenarios` to update `packing_advice_happy_path` in `evals/datasets/weather_flows.yaml` to require `get_weather_alerts` with `trajectory_match_mode: unordered`, and add `packing_advice_alerts_outage`. Then validate the dataset."*
 
 The harness filters internal middleware calls (such as reading `SKILL.md`) out of `expected_tool_calls`.
 Write scenarios around the domain tool calls and grounded facts that the skill produces:
@@ -549,15 +628,15 @@ Write scenarios around the domain tool calls and grounded facts that the skill p
 
 Existing scenarios (such as `madrid_happy_path_default_celsius`) automatically enforce the negative boundary: if the agent calls `get_weather_alerts` on a plain weather query, `trajectory_match` fails.
 
-After `evoloop-scenarios` validates the dataset, run offline tests and commit the new capability baseline:
+After `evoloop-scenarios` validates the dataset, run offline tests and commit the updated scenarios:
 
 ```bash
 uv run pytest
-git add src/ evals/ skills/packing-advice/SKILL.md
-git commit -m "feat: scaffold packing-advice skill, alert tool, and evaluation scenarios"
+git add evals/datasets/weather_flows.yaml
+git commit -m "test: assert alert tool trajectory and outage recovery for packing advice"
 ```
 
-#### 2.3 Run the Self-Healing Loop (`evoloop-evolve`)
+#### 2.5 Run the Self-Healing Loop (`evoloop-evolve`)
 
 Launch **`evoloop-evolve`**:
 
@@ -581,7 +660,7 @@ Here is a typical three-iteration progression for a new skill:
    - All packing-advice scenarios and all original weather scenarios pass (`100%`).
    - The coordinator records `GOAL_REACHED`, removes `.evoloop/.evolve-lock`, and reports the summary.
 
-#### 2.4 Multi-Skill Diagnostic Tip
+#### 2.6 Multi-Skill Diagnostic Tip
 
 In Python projects, `detect_skill_loaded()` matches the substring `"SKILL.md"` by default.
 When your agent has two or more skills under `skills/`, `Skill loaded (SKILL.md): True` confirms that the agent read a skill file, not which specific skill file it read.
