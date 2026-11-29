@@ -221,7 +221,7 @@ Use this table to respond to each outcome:
 
 When the loop pauses with `APPROVAL_REQUIRED_SCENARIO` or `APPROVAL_REQUIRED_EVALUATOR`, check three items in the coordinator's request:
 
-1. **Raw evidence:** Confirm from `evaluations/<ts>/report` that the agent behavior matches intended requirements and that the scenario or evaluator holds the defect (`.evoloop/memory/constitution.md`, Principles 5 and 6).
+1. **Raw evidence:** Confirm from `evaluations/<ts>/report` that the agent behavior matches intended requirements and that the scenario or evaluator holds the defect (`.evoloop/memory/constitution.md`, Principles 1 and 4).
 2. **Exact diff:** Inspect the proposed change to `evals/datasets/**` or `evals/evaluators/**`.
 3. **Regression test (for evaluator edits):** Confirm the proposal includes an offline unit test in `tests/test_eval_framework.py` (or `EvalFrameworkTest.java`) that reproduces the evaluator bug.
 

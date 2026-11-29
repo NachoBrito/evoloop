@@ -59,7 +59,7 @@ It asks only for missing engineering governance decisions and creates two files:
 - **`.evoloop/config.yaml`:** Stores paths, test commands, `budgets.max_system_prompt_words`, path lists (`mutable_paths`, `protected_paths`, `evaluator_paths`), and thresholds for `evolve` circuit breakers and approvals.
 
 When you create these files first, `evoloop-init` preserves your custom path boundaries, budgets, and approval settings automatically.
-Read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md) for the nine core principles and maintenance checklist.
+Read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md) for the ten core principles and maintenance checklist.
 
 ---
 

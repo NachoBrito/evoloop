@@ -36,25 +36,26 @@ Place agent behavioral rules in `skills/<domain>/SKILL.md` and `AGENTS.md`, and 
 
 | File | Audience | Role |
 | :--- | :--- | :--- |
-| **`.evoloop/memory/constitution.md`** | Humans and coding agents | Defines the nine **Core Principles**, **Operational Guardrails**, **Decision-Ready Diff Audit Gate**, and **Governance** rules (precedence, amendments, semantic versioning, and compliance). |
+| **`.evoloop/memory/constitution.md`** | Humans and coding agents | Defines the ten **Core Principles**, **Operational Guardrails**, **Decision-Ready Diff Audit Gate**, and **Governance** rules (precedence, amendments, semantic versioning, and compliance). |
 | **`.evoloop/config.yaml`** | Humans and Evoloop skills | Enforces process governance automatically. Stores the stack, commands, `budgets.max_system_prompt_words`, path lists (`mutable_paths`, `protected_paths`, `evaluator_paths`), and thresholds for `evolve` circuit breakers and approvals. |
 
-### The Nine Default Core Principles
+### The Ten Default Core Principles
 
-`evoloop-new` scaffolds `.evoloop/memory/constitution.md` with a **default engineering process definition** containing nine principles:
+`evoloop-new` scaffolds `.evoloop/memory/constitution.md` with a **default engineering process definition** containing ten agentic-flow principles:
 
-1. **Minimum Viable Diff:** Implement only what the active task or user request requires.
-2. **Ambiguity Halts Execution:** Stop and ask clarifying questions instead of guessing missing requirements or contracts.
-3. **Explicit Dependencies and Testable Boundaries:** Inject external clients behind interfaces and enable conversation memory by default.
-4. **Prompt and Memory Hygiene:** Enforce `max_system_prompt_words`, consolidate rules instead of appending patches, check `skill_loaded`, and write one concrete action per edge case.
-5. **Evaluation Integrity and Anti-Reward-Hacking:** Keep governance files and scenarios immutable during automated evolution. Require proof, regression tests, and approval for evaluator changes.
-6. **Deterministic and Semantic Evaluation Split:** Put only objective factual tokens in `grounded_any_of`. Delegate prose phrasing to Large Language Model (LLM) judges and use a stronger `EVAL_JUDGE_MODEL` when available.
-7. **Mandatory Offline Test Gate and Regression Proof:** Pass the offline test suite before every commit and live evaluation. Reproduce every bug with an offline regression test.
-8. **Traceable Atomic Commits and Discoverable Commands:** Commit each task section separately with an `Eval:` Git trailer and keep commands in `.evoloop/config.yaml`.
-9. **Documentation and Code Comment Style:** Follow `.agents/skills/evoloop-constitution/references/writing-guide.md` in all human-targeted documents and code comments.
+1. **Evals Before Features and Anti-Reward-Hacking (Priority 1):** Ship every prompt, tool, or flow with a failing-then-passing scenario. Keep governance files and scenarios immutable during automated evolution, and require evidence, offline regression proof, and human approval for protected or evaluator edits.
+2. **Strict Scope Discipline and Ambiguity Halts Execution (Priority 1):** Implement only what the active task or user request requires. Stop and ask up to three clarifying questions instead of guessing missing contracts or inventing silent fallbacks.
+3. **Authority Proportional to Blast Radius and Eval Coverage (Priority 1):** Scale tool permissions with verified evaluation coverage. Require deterministic fakes for write tools, and gate destructive actions behind revertibility, human confirmation, or pre-approval tokens.
+4. **Deterministic First, Probabilistic Where Necessary:** Keep parsing, validation, formatting, retrieval, and structured routing in deterministic code. Put only objective tokens in `grounded_any_of`, and grade tone and open-ended phrasing with an independent, stronger `EVAL_JUDGE_MODEL`.
+5. **Context, Prompt, and Attention Budget:** Enforce `max_system_prompt_words` and justify every context token. Preserve cache-friendly prefix ordering, consolidate rules, delete ineffective instructions, check `skill_loaded`, and write one concrete action per edge case.
+6. **Tools as Typed, Injectable Contracts:** Define every tool with a typed schema, side-effect profile, error taxonomy, and prompt-grade description. Inject external clients behind explicit interfaces and enable multi-turn conversation memory by default.
+7. **Transparent, Deletable Agent Flows:** Keep prompts, tools, and orchestration small enough to delete and rewrite cleanly. Reject opaque framework wrappers that hide prompts or tool schemas.
+8. **Per-Turn Observability and Replayable Traces:** Record structured per-turn telemetry (model ID, prompt version, tool calls, errors, tokens, latency, `skill_loaded`, and scenario ID) so any failing turn replays against local fixtures.
+9. **Pinned Models, Fast Offline Gates, and Discoverable Commands:** Pin agent and judge model versions to prevent silent drift. Store uniform local and CI commands in `.evoloop/config.yaml`, pass the fast offline fixture suite (`<= 30` seconds target) before every commit, and add an offline regression test for every bug fix.
+10. **Traceable Atomic Commits and Fast Rollback:** Commit each task section separately with an `Eval:` Git trailer so regressed prompts roll back in one commit.
 
-Each principle includes a **Rationale**, explicit **Rule** items, and concrete **How To Apply** examples (*Diff Review*, *Violation*, and *Compliant*).
-The constitution also defines **Operational Guardrails** (Anti-Gold-Plating Mandate and Escalation Protocol), a **Decision-Ready Diff Audit Gate**, and **Governance** rules (Precedence Hierarchy, Amendment Procedure, and Semantic Versioning).
+Each principle includes a **Rationale**, explicit **Rule** items, and concise **How To Apply** examples (*Violation* and *Compliant*).
+The constitution also defines **Operational Guardrails** (Anti-Gold-Plating Mandate, Escalation Protocol, and Technical Writing Standard referencing `.agents/skills/evoloop-constitution/references/writing-guide.md`), an 11-point **Decision-Ready Diff Audit Gate**, and **Governance** rules (Precedence Hierarchy, Amendment Procedure, and Semantic Versioning).
 
 ---
 

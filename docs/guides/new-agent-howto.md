@@ -111,7 +111,7 @@ git commit -m "feat: initial evaluation-ready weather agent scaffold"
 `evoloop-new` creates `.evoloop/memory/constitution.md` with a **default engineering process definition** so your project starts with strong guardrails.
 Before you expand scenarios, **review `.evoloop/memory/constitution.md` and adapt it to your team needs** with `evoloop-constitution`.
 Keep `.evoloop/memory/constitution.md` strictly about the engineering process, and keep agent runtime behavior in `skills/weather/SKILL.md`, `AGENTS.md`, and `evals/datasets/`.
-Read the [Constitution Guide](./constitution.md) for the nine default principles and adaptation checklist.
+Read the [Constitution Guide](./constitution.md) for the ten default principles and adaptation checklist.
 
 Ask your coding agent to run **`evoloop-constitution`**:
 

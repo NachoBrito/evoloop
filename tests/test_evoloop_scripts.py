@@ -1117,3 +1117,39 @@ def test_writing_guide_bundled_and_referenced_by_all_skills():
         SKILLS_ROOT / "evoloop-new" / "templates" / "common" / ".evoloop" / "memory" / "constitution.md",
     ):
         assert "writing-guide.md" in tmpl.read_text(encoding="utf-8")
+
+
+def test_constitution_templates_agentic_structure_and_parity():
+    const_tmpl = (SKILLS_ROOT / "evoloop-constitution" / "templates" / "constitution.md").read_text(encoding="utf-8")
+    new_tmpl = (
+        SKILLS_ROOT / "evoloop-new" / "templates" / "common" / ".evoloop" / "memory" / "constitution.md"
+    ).read_text(encoding="utf-8")
+
+    # Verify 10 Core Principles, Priority 1 (1, 2, 3), Operational Guardrails writing standard, and 11-point Audit Gate
+    for label, text in (("evoloop-constitution", const_tmpl), ("evoloop-new", new_tmpl)):
+        for n in range(1, 11):
+            assert f"### {n}. " in text, f"{label} template missing Principle {n}"
+        assert "### 11. " not in text
+        assert "**Principle 1 (Evals Before Features and Anti-Reward-Hacking)**" in text
+        assert "**Principle 2 (Strict Scope Discipline and Ambiguity Halts Execution)**" in text
+        assert "**Principle 3 (Authority Proportional to Blast Radius and Eval Coverage)**" in text
+        assert "### Technical Writing Standard" in text
+        assert "11. **Technical Writing**:" in text
+        assert "*Diff Review*:" not in text
+        assert "specification" not in text.lower()
+        assert "weather" not in text.lower()
+
+    # Verify both templates stay byte-for-byte synchronized aside from placeholder style and evoloop-new intro line
+    normalized_new = (
+        new_tmpl.replace(
+            "> `evoloop-new` generated this default engineering process definition. Review and adapt it to your team needs with `evoloop-constitution`.\n",
+            "",
+        )
+        .replace("__PROJECT_NAME__", "<PROJECT_NAME>")
+        .replace("__MAX_SYSTEM_PROMPT_WORDS__", "<MAX_SYSTEM_PROMPT_WORDS>")
+        .replace("__OFFLINE_TEST_CMD__", "<OFFLINE_TEST_CMD>")
+        .replace("__DATE__", "<DATE>")
+        .replace("__DOMAIN__", "<domain>")
+    )
+    assert normalized_new == const_tmpl
+

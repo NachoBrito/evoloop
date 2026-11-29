@@ -11,7 +11,7 @@ Establish or adapt the unbreakable engineering process rules for an agentic proj
 - `.evoloop/config.yaml` — machine-readable paths, test commands, prompt budgets, protected and evaluator path lists, and circuit-breaker settings consumed by every `evoloop-*` script.
 
 > **Strict Separation of Concerns:**
-> - **`.evoloop/memory/constitution.md` is 100% about the engineering process** (scope discipline, testable boundaries, prompt hygiene, anti-reward-hacking, offline test gates, commit traceability, and writing style).
+> - **`.evoloop/memory/constitution.md` is 100% about the engineering process** (eval-first delivery, scope discipline, blast-radius controls, deterministic boundaries, context budgets, typed tool contracts, transparent flows, per-turn observability, pinned offline gates, and traceable commits).
 > - **Never document product-agent domain behavior in the constitution.** Define expected agent behavior in scenario definitions (`evals/datasets/*.yaml`) with `evoloop-scenarios`, and implement runtime rules in `SYSTEM_PROMPT`, `AGENTS.md`, and `skills/<domain>/SKILL.md`.
 >
 > **Role in Every Journey:**
@@ -45,10 +45,10 @@ Read existing project documentation and configuration to avoid asking redundant 
 
 ### Step 2: Gather Missing Engineering Governance Decisions
 If any of the following cannot be inferred from the repository, ask the user at most three concise questions:
-1. **Process Principles to Adapt:** Which engineering rules from the default template need adjustment or additions (for example, stack constraints, static-analysis gates, code coverage thresholds, or commit conventions)?
-2. **Prompt Budget:** Target word ceiling for `SYSTEM_PROMPT` (default: `120` words) to prevent `NEVER`-clause growth.
+1. **Process Principles and Blast Radius:** Which engineering rules from the default template need adjustment or additions (for example, destructive-tool confirmation rules, static-analysis gates, or telemetry fields)?
+2. **Context and Prompt Budget:** Target word ceiling for `SYSTEM_PROMPT` (default: `120` words) to protect model attention and prevent `NEVER`-clause growth.
 3. **Approval Boundary in Evolve Mode:** Default pauses for human approval on **both** `protected_paths` (`.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, `evals/datasets/**`, live eval tests) and `evaluator_paths` (`evals/evaluators/**`). Confirm whether to keep this default.
-4. **Judge Model Independence:** Recommend configuring a separate, stronger `EVAL_JUDGE_MODEL` (via environment variable) when evaluating a small local model.
+4. **Pinned Models and Judge Independence:** Recommend pinning explicit model versions for both the target agent and a separate, stronger `EVAL_JUDGE_MODEL` (via environment variable) to prevent silent drift.
 
 *(Do not ask for product-agent domain rules here. Direct domain capabilities and tool policies to `skills/<domain>/SKILL.md`, `AGENTS.md`, and `evals/datasets/*.yaml` via `evoloop-scenarios`.)*
 
