@@ -56,11 +56,9 @@ __RUN_APP_SECTION_MD__
 __OFFLINE_TEST_CMD__
 ```
 
-### 2. Validate the Scenario Dataset
+### 2. Validate and Expand the Scenario Dataset
 
-```bash
-__VALIDATE_SCENARIOS_CMD__
-```
+Ask your coding agent to run `evoloop-scenarios` to validate or expand `evals/datasets/__DOMAIN___flows.yaml`.
 
 ### 3. Run Live Agentic Flow Evaluations
 

@@ -328,10 +328,6 @@ def _render_readme_snippets(
             f'uv run {project_name} --prompt "Run a lookup for item-1."\n'
             "```"
         )
-        validate_cmd = (
-            f"uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \\\n"
-            f"  evals/datasets/{domain}_flows.yaml --config .evoloop/config.yaml --harness evals/harness.py"
-        )
         client_file = f"src/{package_name}/client.py"
         fakes_file = "evals/fakes.py"
     else:
@@ -425,17 +421,12 @@ def _render_readme_snippets(
             f"| `evals/datasets/{domain}_flows.yaml` | Starter single-turn and multi-turn YAML evaluation scenarios |\n"
             "| `evaluations/README.md` | Chronological index of evaluation runs |"
         )
-        validate_cmd = (
-            f"uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \\\n"
-            f"  evals/datasets/{domain}_flows.yaml --config .evoloop/config.yaml"
-        )
         client_file = f"src/main/java/{pkg_path}/Default{domain_pascal}Client.java"
         fakes_file = f"src/test/java/{pkg_path}/evals/Fake{domain_pascal}Client.java"
 
     return {
         "__PROJECT_LAYOUT_MD__": layout,
         "__RUN_APP_SECTION_MD__": run_app,
-        "__VALIDATE_SCENARIOS_CMD__": validate_cmd,
         "__CLIENT_FILE__": client_file,
         "__FAKES_FILE__": fakes_file,
     }

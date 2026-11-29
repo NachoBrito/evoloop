@@ -17,7 +17,7 @@ Verify that you have these tools before you start:
 
 - An existing agent repository:
   - **Python:** `pyproject.toml` and [uv](https://docs.astral.sh/uv/) with Python 3.11 or newer.
-  - **Java:** `pom.xml` (Maven) or `build.gradle*` (Gradle), Java Development Kit (JDK) 17 or newer, and [uv](https://docs.astral.sh/uv/) for `evoloop` helper scripts.
+  - **Java:** `pom.xml` (Maven) or `build.gradle*` (Gradle), Java Development Kit (JDK) 17 or newer, and [uv](https://docs.astral.sh/uv/) to run Evoloop skills.
 - **Git** (`git --version`).
 - **`evoloop-cli`** (`evoloop version`). Install it once with `uv tool install evoloop-cli`. Read the [Command-Line Interface (CLI) installation guide](../../cli/README.md) for all options.
 
@@ -62,7 +62,7 @@ It asks only for missing engineering governance decisions and creates two files:
 
 - **Accurate initialization (`evoloop-init`):** Preserves your custom path boundaries, budgets, and approval settings.
 - **Clean scenarios (`evoloop-scenarios`):** Enforces the split between objective deterministic checks (`grounded_any_of`, `forbidden_substrings`) and Large Language Model (LLM) judge rubrics while you define agent behavior in Yet Another Markup Language (YAML) datasets.
-- **Focused triage and clean fixes (`evoloop-evaluate` and `evoloop-implement`):** Grounds every task in `tasks.md` in failing scenarios and constitutional process principles. Enforces minimum viable diffs, prompt budgets, `check_scope.py`, and `Eval:` Git trailers.
+- **Focused triage and clean fixes (`evoloop-evaluate` and `evoloop-implement`):** Grounds every task in `tasks.md` in failing scenarios and constitutional process principles. Enforces minimum viable diffs, prompt budgets, protected-path scope guards, and `Eval:` Git trailers.
 - **Safe automation (`evoloop-evolve`):** Blocks automated loops from edits to governance files, scenarios, or evaluators until you review raw `report` evidence and grant approval.
 
 Read [The Evoloop Constitution: Engineering Process Governance Guide](./constitution.md) for the nine core principles and maintenance checklist.
@@ -74,40 +74,20 @@ Read [The Evoloop Constitution: Engineering Process Governance Guide](./constitu
 `evoloop-init` is strictly **non-destructive**.
 It never creates or overwrites existing runtime source files (`src/**`, `AGENTS.md`, or `skills/**`).
 
-### 3.1 Run Read-Only Project Detection
+Ask your coding agent to run **`evoloop-init`**:
 
-Run `scaffold_evals.py` with `--detect`:
+> *"Use `evoloop-init` to inspect this repository, confirm our stack and domain, and scaffold only the evaluation harness without modifying runtime code."*
 
-```bash
-uv run .agents/skills/evoloop-init/scripts/scaffold_evals.py --target . --detect
-```
-
-This command prints a JavaScript Object Notation (JSON) summary of your repository (`stack`, `build_tool`, `framework`, `project_name`, `java_package`, and `system_prompt_file`).
-It does not modify any file.
-
-### 3.2 Preview and Generate Evaluation Files
-
-1. Preview the planned files with `--dry-run`:
-   ```bash
-   uv run .agents/skills/evoloop-init/scripts/scaffold_evals.py \
-     --target . \
-     --domain <domain_name> \
-     --dry-run
-   ```
-2. Generate the evaluation files. If an evaluation file already exists, the script skips it unless you pass `--force`:
-   ```bash
-   uv run .agents/skills/evoloop-init/scripts/scaffold_evals.py \
-     --target . \
-     --domain <domain_name>
-   ```
-
-To override any detected value, pass explicit flags: `--stack python` or `--stack java`, `--build-tool uv`, `maven`, or `gradle`, `--framework deepagents`, `custom`, `spring-ai`, `langchain4j`, or `micronaut`, and `--java-package com.example.agent`.
+`evoloop-init` performs these steps interactively:
+1. Inspects your repository in read-only mode to detect `stack` (`python` or `java`), `build_tool` (`uv`, `maven`, or `gradle`), `framework`, `project_name`, `java_package`, and `system_prompt_file`.
+2. Confirms the detected settings and your short `snake_case` domain name (for example, `billing` or `support`). You can override any detected value (such as `deepagents`, `custom`, `spring-ai`, `langchain4j`, or `micronaut`).
+3. Previews or generates only the evaluation harness files, skipping any file that already exists unless you explicitly request an overwrite.
 
 ### Files Created and Files Preserved
 
 - **Preserved files:** All existing runtime code (`src/**`), existing `AGENTS.md`, existing `skills/**`, and existing `[project]` dependencies stay unchanged.
 - **Saved configuration:** `.evoloop/config.yaml` stores `project.stack`, `project.build_tool`, `project.report_format`, `paths`, `commands`, and `governance`.
-- **Python files created:** `evals/` (`adapter.py`, optional `deepagents_adapter.py`, `harness.py`, `fakes.py`, `evaluators/`), `evals/datasets/<domain>_flows.yaml`, `tests/conftest.py`, `tests/test_eval_framework.py`, `tests/test_agentic_flows.py`, and `evaluations/README.md`. If `[dependency-groups].eval` or `[tool.pytest.ini_options]` is missing from `pyproject.toml`, the script appends it.
+- **Python files created:** `evals/` (`adapter.py`, optional `deepagents_adapter.py`, `harness.py`, `fakes.py`, `evaluators/`), `evals/datasets/<domain>_flows.yaml`, `tests/conftest.py`, `tests/test_eval_framework.py`, `tests/test_agentic_flows.py`, and `evaluations/README.md`. If `[dependency-groups].eval` or `[tool.pytest.ini_options]` is missing from `pyproject.toml`, `evoloop-init` appends it.
 - **Java files created:** `src/test/java/<pkg>/evals/` (`FlowRunResult.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`), `evals/datasets/<domain>_flows.yaml`, and `evaluations/README.md`.
 
 ---
@@ -151,10 +131,10 @@ Commit your `.evoloop/` configuration and your new evaluation harness.
 
 ## Step 5: Define Scenarios and Run the Evaluation Loop
 
-After all offline tests pass, run the evaluation-driven optimization loop:
+After all offline tests pass, run the evaluation-driven optimization loop through Evoloop skills:
 
-1. **Define agent behavior in scenarios (`evoloop-scenarios`):** Capture expected agent behavior from `AGENTS.md`, `skills/**/SKILL.md`, and production edge cases in `evals/datasets/<domain>_flows.yaml`. Validate the dataset with `validate_scenarios.py`.
-2. **Run evaluations (`evoloop-evaluate`):** Run live evaluations (`--run-live-agent` for Python or `-DrunLiveAgent=true` for Java). Generate schema-validated `parsed.json` with `parse_report.py`. Triage failures into `analysis.md`, `progress.md`, and `tasks.md`, and update `evaluations/README.md`.
-3. **Implement fixes (`evoloop-implement`):** Apply tasks section by section with `commit_section.py`. The script enforces scope discipline, prompt budgets, path guards, the offline test gate, and `Eval:` Git trailers.
+1. **Define agent behavior in scenarios (`evoloop-scenarios`):** Capture expected agent behavior from `AGENTS.md`, `skills/**/SKILL.md`, and production edge cases in `evals/datasets/<domain>_flows.yaml` and validate the dataset automatically.
+2. **Run evaluations (`evoloop-evaluate`):** Execute live evaluations (`--run-live-agent` for Python or `-DrunLiveAgent=true` for Java), generate schema-validated `parsed.json`, triage failures into `analysis.md`, `progress.md`, and `tasks.md`, and update `evaluations/README.md`.
+3. **Implement fixes (`evoloop-implement`):** Apply tasks section by section with scope discipline, prompt budgets, protected-path guards, the offline test gate, and atomic commits with `Eval:` Git trailers.
 4. **Automate iterations (`evoloop-evolve`, optional):** Run bounded loops with fresh subagents and circuit breakers. Require human approval for governance, scenario, or evaluator changes.
 5. **Maintain governance (`evoloop-constitution`):** Amend `.evoloop/memory/constitution.md` only when engineering process standards, prompt budgets, or approval gates change. For new tools or agent policies, update `skills/**/SKILL.md`, `AGENTS.md`, and `evals/datasets/` instead.

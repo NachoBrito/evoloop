@@ -10,7 +10,7 @@ Without clear engineering governance, evaluation-driven development degrades int
 - Automated loops risk reward hacking, where an agent weakens tests to raise pass rates.
 
 A clear constitution prevents all four failures.
-It turns engineering discipline into explicit, verifiable rules enforced by skills and scripts.
+It turns engineering discipline into explicit, verifiable rules enforced across every Evoloop skill.
 
 ---
 
@@ -37,7 +37,7 @@ Place agent behavioral rules in `skills/<domain>/SKILL.md` and `AGENTS.md`, and 
 | File | Audience | Role |
 | :--- | :--- | :--- |
 | **`.evoloop/memory/constitution.md`** | Humans and coding agents | Defines the nine **Core Principles**, **Operational Guardrails**, **Decision-Ready Diff Audit Gate**, and **Governance** rules (precedence, amendments, semantic versioning, and compliance). |
-| **`.evoloop/config.yaml`** | Scripts and humans | Enforces process governance in code. Stores the stack, commands, `budgets.max_system_prompt_words`, path lists (`mutable_paths`, `protected_paths`, `evaluator_paths`), and thresholds for `evolve` circuit breakers and approvals. |
+| **`.evoloop/config.yaml`** | Humans and Evoloop skills | Enforces process governance automatically. Stores the stack, commands, `budgets.max_system_prompt_words`, path lists (`mutable_paths`, `protected_paths`, `evaluator_paths`), and thresholds for `evolve` circuit breakers and approvals. |
 
 ### The Nine Default Core Principles
 
@@ -105,8 +105,8 @@ Every downstream skill loads `.evoloop/memory/constitution.md` and `.evoloop/con
 | **Bootstrap** (`evoloop-new` or `evoloop-init`) | Enforces testable boundaries and prompt budgets before code or evaluations grow. | Keeps **`SYSTEM_PROMPT`**, **`AGENTS.md`**, and **`skills/<domain>/SKILL.md`** concise and consistent. Generated offline tests enforce `budgets.max_system_prompt_words`. |
 | **Scenario Design** (`evoloop-scenarios`) | Enforces the deterministic-against-semantic evaluation split and writing style. | Produces clean **`evals/datasets/<domain>_flows.yaml`** with objective `grounded_any_of` tokens, anti-hallucination `forbidden_substrings`, `turn_assertions`, and unambiguous `rubric_criteria`. |
 | **Evaluation and Triage** (`evoloop-evaluate`) | Enforces four-bucket root-cause triage and audit discipline. | Produces **`evaluations/<ts>/analysis.md`** and **`tasks.md`**. Every task links to the failing scenario and cites the applicable constitutional principles by number and name. |
-| **Implementation** (`evoloop-implement`) | Stops scope creep, prompt bloat, silent test edits, and untraceable commits. | Keeps diffs minimal and consolidates prompt rules. **`check_scope.py`** and **`commit_section.py`** block unauthorized edits to `protected_paths` and `evaluator_paths`, enforce the offline test gate, and attach `Eval:` Git trailers. |
-| **Autonomous Evolution** (`evoloop-evolve`) | Makes unattended multi-iteration optimization safe and reliable. | **`evolve_state.py`** enforces `max_iterations`, regression and oscillation circuit breakers, `JUDGE_ONLY_AUDIT` advisories, and `.evolve-lock` approval pauses. A `100%` pass rate reflects real agent capability rather than weakened tests. |
+| **Implementation** (`evoloop-implement`) | Stops scope creep, prompt bloat, silent test edits, and untraceable commits. | Keeps diffs minimal and consolidates prompt rules. Enforces protected-path and evaluator-path guards, runs the offline test gate, and attaches `Eval:` Git trailers. |
+| **Autonomous Evolution** (`evoloop-evolve`) | Makes unattended multi-iteration optimization safe and reliable. | Enforces `max_iterations`, regression and oscillation circuit breakers, `JUDGE_ONLY_AUDIT` advisories, and `.evolve-lock` approval pauses. A `100%` pass rate reflects real agent capability rather than weakened tests. |
 
 ---
 

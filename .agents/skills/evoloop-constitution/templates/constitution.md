@@ -66,7 +66,7 @@
   - Modify `governance.evaluator_paths` (for example, `evals/evaluators/**`) only to fix a proven evaluator defect. Never weaken assertions.
   - Add an offline regression unit test before any evaluator change, and obtain human approval when `require_approval_for_evaluators: true`.
 - **How To Apply**:
-  - *Diff Review*: Verify that `check_scope.py` passes and that any protected or evaluator edit carries explicit user approval.
+  - *Diff Review*: Verify that protected-path scope checks pass and that any protected or evaluator edit carries explicit user approval.
   - *Violation*: Removing a failing `forbidden_substrings` check or loosening a deterministic evaluator to make a failing scenario pass.
   - *Compliant*: Halting automated evolution, presenting raw `report` evidence to the user, and waiting for approval before any scenario or evaluator change.
 
@@ -101,9 +101,9 @@
   - Store all repeatable build, offline test, and live evaluation commands in `.evoloop/config.yaml`.
   - Run commands without undocumented flags or hidden local scripts.
 - **How To Apply**:
-  - *Diff Review*: Verify that `commit_section.py` created one clean commit per section with a valid `Eval:` trailer.
+  - *Diff Review*: Verify that `evoloop-implement` created one clean commit per section with a valid `Eval:` trailer.
   - *Violation*: Combining code fixes, `SKILL.md` edits, and dataset changes in one commit with no `Eval:` trailer.
-  - *Compliant*: Committing Section 1 and Section 2 separately via `commit_section.py` with `Eval: evaluations/<timestamp>/analysis.md`.
+  - *Compliant*: Committing Section 1 and Section 2 separately through `evoloop-implement` with `Eval: evaluations/<timestamp>/analysis.md`.
 
 ### 9. Documentation and Code Comment Style
 - **Rationale**: Ambiguous prose and dense comments slow down human reviewers and confuse coding agents. Uniform technical writing keeps every artifact clear and verifiable.
@@ -141,7 +141,7 @@ Every change must pass these objective checks before acceptance:
 2. **Ambiguity Resolution**: No unconfirmed assumptions or silent fallbacks exist in code or scenarios. (Principle 2)
 3. **Testable Boundaries**: External clients and conversation state are injected explicitly with zero live network calls in offline tests. (Principle 3)
 4. **Prompt Hygiene**: `SYSTEM_PROMPT` stays within `max_system_prompt_words`, rules are consolidated, and `skill_loaded` was checked. (Principle 4)
-5. **Evaluation Integrity**: `check_scope.py` passes, and any protected or evaluator edit has explicit human approval. (Principle 5)
+5. **Evaluation Integrity**: Protected-path scope guards pass, and any protected or evaluator edit has explicit human approval. (Principle 5)
 6. **Evaluator Split**: Deterministic checks contain only objective tokens, with prose quality delegated to LLM judges. (Principle 6)
 7. **Offline Gate and Regression Proof**: `<OFFLINE_TEST_CMD>` passes 100% and every bug fix includes an offline regression test. (Principle 7)
 8. **Commit Traceability**: Each task section has an atomic commit with an `Eval:` Git trailer. (Principle 8)

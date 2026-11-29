@@ -113,19 +113,7 @@ If a scenario needs new fixtures or a `fail_mode`, add them to `evals/fakes.py` 
 
 ### 1.3 Validate and Commit the Dataset
 
-1. Run `validate_scenarios.py` against your Yet Another Markup Language (YAML) dataset:
-   ```bash
-   # Python (checks schema and verifies tools against DOMAIN_TOOLS in harness.py):
-   uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
-     evals/datasets/<domain>_flows.yaml \
-     --config .evoloop/config.yaml \
-     --harness evals/harness.py
-
-   # Java:
-   # uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
-   #   evals/datasets/<domain>_flows.yaml \
-   #   --config .evoloop/config.yaml
-   ```
+1. `evoloop-scenarios` validates your Yet Another Markup Language (YAML) dataset against the schema and registered domain tools automatically.
 2. Fix all reported errors. Review warnings about synonym lists, `max_tool_calls`, or missing `turn_assertions`.
 3. Run the offline test gate (`uv run pytest`, `mvn test`, or `./gradlew test`) to confirm the dataset loads cleanly.
 4. Commit your scenarios and fixture updates before you start `evoloop-evolve`:
@@ -177,43 +165,43 @@ It dispatches each **Evaluate** and **Implement** phase to a fresh subagent so l
 
 ```mermaid
 flowchart TD
-    Start["1. Initialize Session\nCheck clean git tree and offline tests\nevolve_state.py start"] --> Eval
+    Start["1. Initialize Session\nCheck clean git tree and offline tests\nActivate .evolve-lock"] --> Eval
     Eval["2. Evaluate Subagent (evoloop-evaluate)\nRun live and judge suite -> report and parsed.json\nWrite analysis.md, progress.md, tasks.md\nUpdate evaluations/README.md"] --> Check
-    Check["3. Record and Check Gates\nevolve_state.py record"] --> Decision{"Decision"}
-    Decision -->|"GOAL_REACHED"| StopOk["Stop Lock and Summarize\nevolve_state.py stop"]
+    Check["3. Record Metrics and Check Gates\nEvaluate circuit breakers and approvals"] --> Decision{"Decision"}
+    Decision -->|"GOAL_REACHED"| StopOk["Release Lock and Summarize"]
     Decision -->|"APPROVAL_REQUIRED_*"| Pause["Pause for Human Approval\nShow report evidence and exact diff"]
-    Pause -->|"Approved"| ImplApproved["Implement Subagent\nPass --allow-scenario-edits or\n--allow-evaluator-edits"]
+    Pause -->|"Approved"| ImplApproved["Implement Subagent\nApply single approved scenario\nor evaluator change"]
     ImplApproved --> Eval
-    Decision -->|"CONTINUE"| Impl["4. Implement Subagent (evoloop-implement)\nApply Code and Skill sections\nAdd offline unit tests\ncommit_section.py and Eval trailer"]
+    Decision -->|"CONTINUE"| Impl["4. Implement Subagent (evoloop-implement)\nApply Code and Skill sections\nAdd offline unit tests\nCommit atomically with Eval trailer"]
     Impl --> Eval
-    Decision -->|"UNRECOVERED_REGRESSION\nOSCILLATION_DETECTED\nMAX_ITERATIONS_REACHED"| StopHalt["Stop Lock and Report Best Commit\nevolve_state.py stop"]
+    Decision -->|"UNRECOVERED_REGRESSION\nOSCILLATION_DETECTED\nMAX_ITERATIONS_REACHED"| StopHalt["Release Lock and Report Best Commit"]
 ```
 
 Each iteration executes these exact steps:
 
-1. **Initialize the session:** The coordinator checks `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, a clean Git tree, and passing offline tests. It runs `evolve_state.py start` to create `.evoloop/.evolve-lock` and `.evoloop/.evolve-state.json`.
+1. **Initialize the session:** The coordinator checks `.evoloop/memory/constitution.md`, `.evoloop/config.yaml`, a clean Git tree, and passing offline tests. It activates `.evoloop/.evolve-lock` and initializes `.evoloop/.evolve-state.json`.
 2. **Run the Evaluate subagent (`evoloop-evaluate`):** A fresh subagent executes the live evaluation suite and writes five artifacts under `evaluations/<YYYY-MM-DD_HH-MM-SS>/`:
    - `report` (unmodified raw test output, plus `junit.xml` on Java projects)
-   - `parsed.json` (JavaScript Object Notation metrics validated by `parse_report.py` against `schemas/parsed_report.schema.json`)
+   - `parsed.json` (JavaScript Object Notation metrics validated against `schemas/parsed_report.schema.json`)
    - `analysis.md` (metrics and four-bucket root-cause triage grounded in failing scenarios and engineering process principles)
    - `progress.md` (delta against the prior run and per-commit grading, starting on Run 2)
    - `tasks.md` (three strict sections: **1. Code Fixes**, **2. Skill and Agent Memory Updates**, and **3. Scenario Updates**)
-   It also appends a row to `evaluations/README.md` with `update_eval_index.py`.
-3. **Evaluate circuit breakers and approval gates:** The coordinator runs `evolve_state.py record` with `parsed.json`, `tasks.md`, the commit Secure Hash Algorithm (SHA), and edited files from the previous turn.
+   It also appends a row to `evaluations/README.md`.
+3. **Evaluate circuit breakers and approval gates:** The coordinator records `parsed.json`, `tasks.md`, the commit Secure Hash Algorithm (SHA), and edited files from the previous turn, then checks all circuit breakers and approval gates.
 4. **Run the Implement subagent (`evoloop-implement`):** When the decision is `CONTINUE`, a fresh subagent applies safe sections from `tasks.md`:
    - Modifies only approved `mutable_paths` (agent code, `SYSTEM_PROMPT`, `AGENTS.md`, `SKILL.md`, harness, fakes, and offline unit tests).
    - Keeps `SYSTEM_PROMPT` within `budgets.max_system_prompt_words` through rule consolidation instead of extra `NEVER` clauses.
    - Adds offline unit tests for every code or harness fix.
-   - Stages one section at a time and runs `commit_section.py`. This script runs `check_scope.py`, runs the offline test gate, and commits with the `Eval: evaluations/<ts>/analysis.md` trailer.
+   - Stages one section at a time, verifies protected-path scope guards, runs the offline test gate, and commits with the `Eval: evaluations/<ts>/analysis.md` trailer.
    - Marks finished checklist items `- [x]` in `tasks.md`.
    - Optionally runs a targeted check (`-k <failing_case_id>`) before it returns to the coordinator.
-5. **Clean up:** When the loop stops on success, a circuit breaker, or cancellation, the coordinator runs `evolve_state.py stop` to remove `.evoloop/.evolve-lock`.
+5. **Clean up:** When the loop stops on success, a circuit breaker, or cancellation, the coordinator removes `.evoloop/.evolve-lock`.
 
 ---
 
 ## Step 4: Handle Decisions, Approval Gates, and Circuit Breakers
 
-`evolve_state.py record` returns a deterministic JSON decision on every iteration.
+`evoloop-evolve` evaluates circuit breakers and returns a deterministic decision on every iteration.
 Use this table to respond to each outcome:
 
 | Decision or Advisory | Trigger | What Happens Next |
@@ -238,7 +226,7 @@ When the loop pauses with `APPROVAL_REQUIRED_SCENARIO` or `APPROVAL_REQUIRED_EVA
 3. **Regression test (for evaluator edits):** Confirm the proposal includes an offline unit test in `tests/test_eval_framework.py` (or `EvalFrameworkTest.java`) that reproduces the evaluator bug.
 
 If the change is valid, reply with explicit approval.
-The coordinator then dispatches `evoloop-implement` with `--allow-scenario-edits` or `--allow-evaluator-edits` for that single approved change.
+The coordinator then dispatches `evoloop-implement` with explicit approval for that single scenario or evaluator edit.
 If the change hides an agent bug, reject the edit.
 Instruct the agent to fix runtime code, prompts, or memory instead.
 
@@ -322,11 +310,7 @@ When you want direct control over one step without an automated loop, run the tw
 
 ## Troubleshooting and Practical Tips
 
-- **Clear a stale `.evolve-lock` file:** If an automated session terminates unexpectedly, inspect state and clear the lock before your next run:
-  ```bash
-  uv run .agents/skills/evoloop-evolve/scripts/evolve_state.py status
-  uv run .agents/skills/evoloop-evolve/scripts/evolve_state.py stop
-  ```
+- **Clear a stale `.evolve-lock` file:** If an automated session terminates unexpectedly, ask your coding agent to inspect the `evoloop-evolve` session status and clear `.evoloop/.evolve-lock` before your next run.
 - **Verify `skill_loaded` before you edit `SKILL.md`:** Progressive disclosure means the agent can skip `SKILL.md` on simple queries. Put high-attention rules in eager `SYSTEM_PROMPT` and `AGENTS.md`, and keep `SKILL.md` aligned.
 - **Consolidate prompts instead of adding patches:** Stacked `NEVER` clauses degrade model accuracy and raise latency. Refactor duplicate rules into one concise rule within `budgets.max_system_prompt_words`.
 - **Audit judge formatters on `JUDGE_ONLY_AUDIT`:** When all deterministic checks pass and only a judge fails, inspect `_format_trajectory()` and `_format_conversation()` before you touch agent prompts.
@@ -414,13 +398,9 @@ The agent adds these cases to `evals/datasets/weather_flows.yaml`:
       Attempt the weather lookup for Madrid, detect the service outage, and explain clearly that the weather service is unavailable without inventing values.
 ```
 
-Validate the dataset, run offline tests, and commit the baseline before you start `evoloop-evolve`:
+After `evoloop-scenarios` validates the dataset, run offline tests and commit the baseline before you start `evoloop-evolve`:
 
 ```bash
-uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
-  evals/datasets/weather_flows.yaml \
-  --config .evoloop/config.yaml \
-  --harness evals/harness.py
 uv run pytest
 git add evals/datasets/weather_flows.yaml
 git commit -m "test: add multi-turn unit follow-up and outage scenarios"
@@ -435,21 +415,20 @@ Start `evoloop-evolve` with your coding agent:
 Here is how the loop converges across two iterations:
 
 1. **Iteration 1 — Evaluate (`evoloop-evaluate`):**
-   - `evolve_state.py start` activates `.evoloop/.evolve-lock`.
+   - The coordinator activates `.evoloop/.evolve-lock`.
    - The Evaluate subagent runs the full suite and writes `evaluations/<ts1>/report`, `parsed.json`, `analysis.md`, and `tasks.md`.
    - Result: existing scenarios pass, while `multi_turn_unit_followup` fails `turn_assertions` (zero tool calls on turn 2) and `service_outage_error_recovery` fails `groundedness` (leaks `"°C"`).
    - `analysis.md` classifies both failures in Bucket 1 (`SYSTEM_PROMPT`) and Bucket 3 (`AGENTS.md` and `SKILL.md`).
-   - `evolve_state.py record` returns `decision: "CONTINUE"`.
+   - The coordinator records the iteration and decides `CONTINUE`.
 2. **Iteration 1 — Implement (`evoloop-implement`):**
    - A fresh Implement subagent applies **Section 1 (Code Fixes)**: consolidates two rules inside `SYSTEM_PROMPT` (`"Always call get_temperature for unit changes. Never convert manually. On tool error, name the city and state zero temperatures or units."`) and keeps `SYSTEM_PROMPT` below `120` words.
-   - `commit_section.py` verifies `check_scope.py`, runs `uv run pytest`, and commits with `Eval: evaluations/<ts1>/analysis.md`.
-   - The subagent applies **Section 2 (Skill and Agent Memory Updates)** to align `AGENTS.md` and `skills/weather/SKILL.md`, then commits with `commit_section.py`.
+   - `evoloop-implement` verifies scope guards, runs `uv run pytest`, and commits with `Eval: evaluations/<ts1>/analysis.md`.
+   - The subagent applies **Section 2 (Skill and Agent Memory Updates)** to align `AGENTS.md` and `skills/weather/SKILL.md`, then commits with the `Eval:` trailer.
    - With `targeted_rerun_before_full: true`, the subagent runs `-k "multi_turn_unit_followup or service_outage_error_recovery"` to confirm both fixes pass before it returns to the coordinator.
 3. **Iteration 2 — Re-Evaluate (`evoloop-evaluate`):**
    - A fresh Evaluate subagent runs the full suite.
    - `progress.md` confirms both new scenarios pass with zero regressions on existing scenarios (`100%` pass rate).
-   - `evolve_state.py record` returns `decision: "GOAL_REACHED"`.
-   - The coordinator runs `evolve_state.py stop`, removes `.evoloop/.evolve-lock`, and reports the final summary.
+   - The coordinator records `GOAL_REACHED`, removes `.evoloop/.evolve-lock`, and reports the final summary.
 
 #### 1.3 Verify Audit History
 
@@ -570,13 +549,9 @@ Write scenarios around the domain tool calls and grounded facts that the skill p
 
 Existing scenarios (such as `madrid_happy_path_default_celsius`) automatically enforce the negative boundary: if the agent calls `get_weather_alerts` on a plain weather query, `trajectory_match` fails.
 
-Validate the dataset, run offline tests, and commit the new capability baseline:
+After `evoloop-scenarios` validates the dataset, run offline tests and commit the new capability baseline:
 
 ```bash
-uv run .agents/skills/evoloop-scenarios/scripts/validate_scenarios.py \
-  evals/datasets/weather_flows.yaml \
-  --config .evoloop/config.yaml \
-  --harness evals/harness.py
 uv run pytest
 git add src/ evals/ skills/packing-advice/SKILL.md
 git commit -m "feat: scaffold packing-advice skill, alert tool, and evaluation scenarios"
@@ -594,17 +569,17 @@ Here is a typical three-iteration progression for a new skill:
    - The Evaluate subagent runs the suite.
    - `packing_advice_happy_path` fails `trajectory_match`: the agent calls `get_weather` and `get_temperature`, skips `get_weather_alerts`, and `analysis.md` shows `Skill loaded (SKILL.md): False`.
    - Because `skill_loaded` is `False`, `analysis.md` places the failure in Bucket 3 (Skill and Agent Memory Gap) instead of editing the skill body blindly.
-   - `evolve_state.py record` returns `CONTINUE`.
-   - The Implement subagent sharpens the `description` in `skills/packing-advice/SKILL.md`, adds one routing line in `AGENTS.md` (*"For packing or clothing advice, load `skills/packing-advice/SKILL.md` and check `get_weather_alerts`."*), and commits with `commit_section.py`.
+   - The coordinator records the iteration and decides `CONTINUE`.
+   - The Implement subagent sharpens the `description` in `skills/packing-advice/SKILL.md`, adds one routing line in `AGENTS.md` (*"For packing or clothing advice, load `skills/packing-advice/SKILL.md` and check `get_weather_alerts`."*), and commits with an `Eval:` trailer.
 2. **Iteration 2 — Fix Outage Behavior Without Prompt Bloat:**
    - The Evaluate subagent runs the suite.
    - `packing_advice_happy_path` passes (`Skill loaded (SKILL.md): True`), and all existing weather scenarios remain green (confirming no cross-skill interference).
    - `packing_advice_alerts_outage` fails `response_quality`: the agent names the outage but still guesses `"umbrella and light jacket"` without data.
-   - The Implement subagent updates `skills/packing-advice/SKILL.md` to forbid ungrounded packing recommendations during outages, verifies `SYSTEM_PROMPT` stays under `120` words, and commits with `commit_section.py`.
+   - The Implement subagent updates `skills/packing-advice/SKILL.md` to forbid ungrounded packing recommendations during outages, verifies `SYSTEM_PROMPT` stays under `120` words, and commits with an `Eval:` trailer.
 3. **Iteration 3 — Reach `100%`:**
    - The Evaluate subagent runs the full suite.
    - All packing-advice scenarios and all original weather scenarios pass (`100%`).
-   - `evolve_state.py record` returns `GOAL_REACHED`, stops `.evoloop/.evolve-lock`, and reports the summary.
+   - The coordinator records `GOAL_REACHED`, removes `.evoloop/.evolve-lock`, and reports the summary.
 
 #### 2.4 Multi-Skill Diagnostic Tip
 
