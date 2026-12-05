@@ -28,7 +28,9 @@ import org.yaml.snakeyaml.Yaml;
  *
  * Run live evaluations:
  *   Maven:  mvn test -Dtest=AgenticFlowEvalTest -DrunLiveAgent=true
+ *           mvn test -Dtest=AgenticFlowEvalTest -DrunLiveAgent=true -DrunJudge=true
  *   Gradle: ./gradlew test --tests '*AgenticFlowEvalTest' -DrunLiveAgent=true
+ *           ./gradlew test --tests '*AgenticFlowEvalTest' -DrunLiveAgent=true -DrunJudge=true
  */
 @EnabledIfSystemProperty(named = "runLiveAgent", matches = "true")
 class AgenticFlowEvalTest {
@@ -68,7 +70,7 @@ class AgenticFlowEvalTest {
                 int turnIndex = i;
                 List<DomainToolCall> turnCalls = outcome.toolCalls().stream()
                         .filter(tc -> domainTools.contains(tc.name()))
-                        .map(tc -> new DomainToolCall(tc.name(), tc.args(), turnIndex))
+                        .map(tc -> new DomainToolCall(tc.name(), tc.args(), turnIndex, tc.result()))
                         .toList();
                 allCalls.addAll(turnCalls);
                 turns.add(new TurnResult(turnIndex, userInput, turnCalls, outcome.finalResponse(), latencySec));
@@ -94,7 +96,11 @@ class AgenticFlowEvalTest {
     @MethodSource("flowCases")
     void testAgenticFlow(Map<String, Object> flowCase) {
         FlowRunResult run = createAdapter().runCase(flowCase, DOMAIN_TOOLS);
-        List<EvalOutcome> outcomes = DeterministicEvaluators.runAll(run, flowCase);
+        List<EvalOutcome> outcomes = new ArrayList<>(DeterministicEvaluators.runAll(run, flowCase));
+        if (Boolean.parseBoolean(System.getProperty("runJudge", "false"))) {
+            System.out.println("[evoloop] runJudge=true");
+            outcomes.addAll(LlmJudgeEvaluators.runAll(run, flowCase));
+        }
 
         // Standardized assertion format parsed by parse_junit_report.py into parsed.json (v1.0)
         List<String> failures = outcomes.stream()

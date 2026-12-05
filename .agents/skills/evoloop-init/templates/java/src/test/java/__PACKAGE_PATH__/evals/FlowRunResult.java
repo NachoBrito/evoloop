@@ -12,7 +12,11 @@ public record FlowRunResult(
         double totalLatencySeconds,
         boolean skillLoaded) {
 
-    public record DomainToolCall(String name, Map<String, Object> args, int turnIndex) {}
+    public record DomainToolCall(String name, Map<String, Object> args, int turnIndex, String result) {
+        public DomainToolCall(String name, Map<String, Object> args, int turnIndex) {
+            this(name, args, turnIndex, null);
+        }
+    }
 
     public record TurnResult(
             int turnIndex,

@@ -82,7 +82,7 @@ Ask your coding agent to run **`evoloop-init`**:
 - **Preserved files:** All existing runtime code (`src/**`), existing `AGENTS.md`, existing `skills/**`, and existing `[project]` dependencies stay unchanged.
 - **Saved configuration:** `.evoloop/config.yaml` stores `project.stack`, `project.build_tool`, `project.report_format`, `paths`, `commands`, and `governance`.
 - **Python files created:** `evals/` (`adapter.py`, optional `deepagents_adapter.py`, `harness.py`, `fakes.py`, `evaluators/`), `evals/datasets/<domain>_flows.yaml`, `tests/conftest.py`, `tests/test_eval_framework.py`, `tests/test_agentic_flows.py`, and `evaluations/README.md`. If `[dependency-groups].eval` or `[tool.pytest.ini_options]` is missing from `pyproject.toml`, `evoloop-init` appends it.
-- **Java files created:** `src/test/java/<pkg>/evals/` (`FlowRunResult.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`), `evals/datasets/<domain>_flows.yaml`, and `evaluations/README.md`.
+- **Java files created:** `src/test/java/<pkg>/evals/` (`FlowRunResult.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `LlmJudgeEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`), `evals/datasets/<domain>_flows.yaml`, and `evaluations/README.md`.
 
 ---
 
@@ -109,9 +109,10 @@ You do not need to rewrite your agent.
 ### Java Integration Checklist
 
 1. Add `org.junit.jupiter:junit-jupiter` and `org.yaml:snakeyaml` as test dependencies in `pom.xml` or `build.gradle`.
-2. **In `src/test/java/<pkg>/evals/AgenticFlowEvalTest.java`:**
+2. **In `src/test/java/<pkg>/evals/AgenticFlowEvalTest.java` and `LlmJudgeEvaluators.java`:**
    - Set `DOMAIN_TOOLS` to the tool names that your agent exposes.
-   - Implement `createAdapter()` to connect your Spring AI, LangChain4j, ADK-Java, or custom Java agent with an injected fake client and conversation memory.
+   - Implement `createAdapter()` to connect your Spring AI, LangChain4j, Micronaut, ADK-Java, or custom Java agent with an injected fake client and conversation memory.
+   - Customize judge prompts in `LlmJudgeEvaluators.java` if needed. Run live judge evaluations with `-DrunLiveAgent=true -DrunJudge=true`.
 3. **Run the offline test gate:**
    ```bash
    mvn test

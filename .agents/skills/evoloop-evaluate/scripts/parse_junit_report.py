@@ -131,11 +131,21 @@ def parse_junit_xml_strings(
     has_duration = False
     observed_cases: list[str] = []
     failed_details: dict[str, dict[str, Any]] = {}
+    judge_marker_found = False
 
     for doc in xml_docs:
         root = ET.fromstring(doc)
         suites = [root] if root.tag == "testsuite" else list(root.findall(".//testsuite"))
         for suite in suites:
+            for prop in suite.findall("./properties/property"):
+                if (
+                    prop.attrib.get("name") == "runJudge"
+                    and prop.attrib.get("value", "").strip().lower() == "true"
+                ):
+                    judge_marker_found = True
+            for out_el in suite.findall(".//system-out"):
+                if out_el.text and "[evoloop] runJudge=true" in out_el.text:
+                    judge_marker_found = True
             if suite.attrib.get("time") is not None:
                 try:
                     total_duration += float(suite.attrib["time"])
@@ -166,7 +176,11 @@ def parse_junit_xml_strings(
     observed_evals = {
         ev for d in failed_details.values() for ev in d["failed_evaluators"]
     }
-    judge_active = bool(observed_evals & set(JUDGE_EVALUATORS)) if with_judge is None else with_judge
+    judge_active = (
+        bool(observed_evals & set(JUDGE_EVALUATORS)) or judge_marker_found
+        if with_judge is None
+        else with_judge
+    )
     active_evaluators = list(DETERMINISTIC_EVALUATORS) + (
         list(JUDGE_EVALUATORS) if judge_active else []
     )

@@ -96,6 +96,7 @@ STACK_DEFAULTS: dict[str, dict[str, Any]] = {
             ],
             "evaluator_paths": [
                 "src/test/java/__PACKAGE_PATH__/evals/DeterministicEvaluators.java",
+                "src/test/java/__PACKAGE_PATH__/evals/LlmJudgeEvaluators.java",
             ],
         },
     },

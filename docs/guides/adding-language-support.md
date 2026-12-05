@@ -89,7 +89,7 @@ All stacks automatically share the common files in `evoloop-init/templates/commo
 
 Create `.agents/skills/evoloop-init/templates/<stack>/` with these four components:
 1. Add a framework-agnostic `AgentAdapter` interface with `FlowRunResult`, `TurnResult`, and `DomainToolCall` types.
-2. Add the deterministic evaluators: `trajectory_match`, `tool_policy`, `efficiency_budget`, and `groundedness`.
+2. Add the deterministic evaluators (`trajectory_match`, `tool_policy`, `efficiency_budget`, and `groundedness`) and optional Large Language Model (LLM) judge evaluators (`trajectory_quality` and `response_quality`).
 3. Add a parametrized live evaluation test that loads `evals/datasets/__DOMAIN___flows.yaml`. Gate live execution behind an environment variable or flag so offline tests stay fast.
 4. Add fast offline unit tests that verify the deterministic evaluators.
 

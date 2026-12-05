@@ -79,7 +79,7 @@ Every generated project is a minimal runnable application that satisfies Evoloop
 | **Checkpointer-backed agent** | `src/<pkg>/agent.py` (`MemorySaver()` or `ConversationStateStore` with compact `SYSTEM_PROMPT`) | `src/main/java/<pkg>/WeatherAgent.java`, `ConversationMemory.java`, `TurnOutcome.java` (plus `OpenAiCompatibleRunner.java` for `custom`) | Persists multi-turn `thread_id` state, runs tool calls, and keeps `SYSTEM_PROMPT` to `<= 120` words |
 | **Agent memory and skill** | `AGENTS.md` and `skills/weather/SKILL.md` | `AGENTS.md` and `skills/weather/SKILL.md` | Holds eager rules, behavioral rules, and progressive-disclosure workflows |
 | **Process governance and config** | `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | Stores the default engineering process constitution (review and adapt), prompt budget, protected paths, and stack configuration |
-| **Evaluation harness and tests** | `evals/` (`adapter.py`, `fakes.py`, `harness.py`, `evaluators/`), `tests/test_eval_framework.py`, `tests/test_agentic_flows.py` | `src/test/java/<pkg>/evals/` (`FakeWeatherClient.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`) | Provides wired fakes, prompt-budget and checkpointer unit tests, live runner, starter Yet Another Markup Language (YAML) scenarios, and `evaluations/README.md` |
+| **Evaluation harness and tests** | `evals/` (`adapter.py`, `fakes.py`, `harness.py`, `evaluators/`), `tests/test_eval_framework.py`, `tests/test_agentic_flows.py` | `src/test/java/<pkg>/evals/` (`FakeWeatherClient.java`, `AgentAdapter.java`, `DeterministicEvaluators.java`, `LlmJudgeEvaluators.java`, `EvalFrameworkTest.java`, `AgenticFlowEvalTest.java`) | Provides wired fakes, prompt-budget and checkpointer unit tests, deterministic and LLM judge evaluators, live runner, starter Yet Another Markup Language (YAML) scenarios, and `evaluations/README.md` |
 
 ---
 
@@ -127,7 +127,7 @@ After you adapt your engineering governance, complete your domain implementation
 1. **Refine `AGENTS.md`, `skills/weather/SKILL.md`, and `SYSTEM_PROMPT`.** Document behavioral rules for tool pairs, `celsius` and `fahrenheit` units, error recovery, and out-of-scope refusals. Keep `SYSTEM_PROMPT` within its word budget.
 2. **Implement deterministic fixtures in `evals/fakes.py` (or `FakeWeatherClient.java`).** Return fixed records per input (Madrid `14.0°C` and `Clear sky`, Tokyo `20.0°C` and `Partly cloudy`). Keep `fail_mode="service_outage"` and `ValueError` (Python) or `IllegalArgumentException` (Java) for invalid inputs.
 3. **Implement the production client (`DefaultWeatherClient`).** For custom or Java runtimes, verify live Large Language Model (LLM) turn execution in `agent.py` or `AgenticFlowEvalTest.java`.
-4. **Configure optional evaluator matchers.** Register `TOOL_ARG_MATCHERS` and `TOOL_ARG_NORMALIZERS` in `evals/evaluators/deterministic.py` (for example, map `"C"` to `"celsius"`). Customize judge prompts in `evals/evaluators/llm_judge.py`.
+4. **Configure optional evaluator matchers.** Register `TOOL_ARG_MATCHERS` and `TOOL_ARG_NORMALIZERS` in `evals/evaluators/deterministic.py` (for example, map `"C"` to `"celsius"`). Customize judge prompts in `evals/evaluators/llm_judge.py` (Python) or `LlmJudgeEvaluators.java` (Java).
 5. **Run the offline test gate** (`uv run pytest`, `mvn test`, or `./gradlew test`) and commit your changes.
 
 ---

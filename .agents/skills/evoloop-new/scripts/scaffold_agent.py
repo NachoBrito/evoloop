@@ -263,13 +263,15 @@ def _render_java_snippets(tools: list[str]) -> dict[str, str]:
     spring_ai_tool_lines = [
         f'    @Tool(name = "{t}", description = "Run {t.replace("_", " ")} for a concrete identifier.")\n'
         f'    public String {_to_camel(t)}(@ToolParam(description = "Concrete identifier or query string.") String query) {{\n'
-        f'        recorder.add(new TurnOutcome.ToolInvocation("{t}", Map.of("query", query == null ? "" : query)));\n'
+        f"        String output;\n"
         f"        try {{\n"
         f"            DomainRecord r = client.{_to_camel(t)}(query);\n"
-        f'            return r.query() + ": status=" + r.status() + " (" + r.detail() + ")";\n'
+        f'            output = r.query() + ": status=" + r.status() + " (" + r.detail() + ")";\n'
         f"        }} catch (RuntimeException exc) {{\n"
-        f'            return "Error: " + exc.getMessage();\n'
+        f'            output = "Error: " + exc.getMessage();\n'
         f"        }}\n"
+        f'        recorder.add(new TurnOutcome.ToolInvocation("{t}", Map.of("query", query == null ? "" : query), output));\n'
+        f"        return output;\n"
         f"    }}\n"
         for t in tools
     ]
@@ -417,7 +419,7 @@ def _render_readme_snippets(
             f"| `src/main/java/{pkg_path}/{domain_pascal}Agent.java` | Checkpointer-backed `{framework}` agent with compact `SYSTEM_PROMPT`, tool dispatch, and `runTurn()` |\n"
             f"| `AGENTS.md` and `skills/{domain}/SKILL.md` | Eagerly loaded rules and progressive-disclosure domain skill |\n"
             "| `.evoloop/memory/constitution.md` and `.evoloop/config.yaml` | Default engineering process constitution (review and adapt), prompt budgets, protected paths, and stack configuration |\n"
-            f"| `src/test/java/{pkg_path}/evals/` | `Fake{domain_pascal}Client`, `AgentAdapter`, `DeterministicEvaluators`, offline `EvalFrameworkTest`, and live `AgenticFlowEvalTest` |\n"
+            f"| `src/test/java/{pkg_path}/evals/` | `Fake{domain_pascal}Client`, `AgentAdapter`, `DeterministicEvaluators`, `LlmJudgeEvaluators`, offline `EvalFrameworkTest`, and live `AgenticFlowEvalTest` |\n"
             f"| `evals/datasets/{domain}_flows.yaml` | Starter single-turn and multi-turn YAML evaluation scenarios |\n"
             "| `evaluations/README.md` | Chronological index of evaluation runs |"
         )

@@ -11,5 +11,9 @@ public record TurnOutcome(
         List<ToolInvocation> toolCalls,
         boolean skillLoaded) {
 
-    public record ToolInvocation(String name, Map<String, Object> args) {}
+    public record ToolInvocation(String name, Map<String, Object> args, String result) {
+        public ToolInvocation(String name, Map<String, Object> args) {
+            this(name, args, null);
+        }
+    }
 }

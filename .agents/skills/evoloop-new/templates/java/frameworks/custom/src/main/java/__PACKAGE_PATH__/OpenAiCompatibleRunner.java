@@ -72,8 +72,8 @@ public class OpenAiCompatibleRunner {
                 for (ParsedToolCall tc : parsedCalls) {
                     Map<String, Object> args = parseArgumentsObject(tc.argumentsRaw());
                     String query = args.containsKey("query") ? String.valueOf(args.get("query")) : "";
-                    captured.add(new TurnOutcome.ToolInvocation(tc.name(), args));
                     String result = toolExecutor.apply(tc.name(), query);
+                    captured.add(new TurnOutcome.ToolInvocation(tc.name(), args, result));
                     messagesJson.add(
                             "{\"role\":\"tool\",\"tool_call_id\":" + jsonString(tc.id())
                                     + ",\"name\":" + jsonString(tc.name())

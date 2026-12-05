@@ -345,6 +345,7 @@ def test_scaffold_java_stack_persists_gradle_config(tmp_path: Path):
     assert any("AgenticFlowEvalTest.java" in a for a in actions)
     assert (tmp_path / "src/test/java/com/acme/billing/evals/AgentAdapter.java").is_file()
     assert (tmp_path / "src/test/java/com/acme/billing/evals/DeterministicEvaluators.java").is_file()
+    assert (tmp_path / "src/test/java/com/acme/billing/evals/LlmJudgeEvaluators.java").is_file()
     assert (tmp_path / "src/test/java/com/acme/billing/evals/EvalFrameworkTest.java").is_file()
     assert (tmp_path / "evals/datasets/billing_flows.yaml").is_file()
     assert not (tmp_path / "evals/harness.py").exists()
@@ -352,6 +353,9 @@ def test_scaffold_java_stack_persists_gradle_config(tmp_path: Path):
     java_src = (tmp_path / "src/test/java/com/acme/billing/evals/AgenticFlowEvalTest.java").read_text(encoding="utf-8")
     assert "package com.acme.billing.evals;" in java_src
     assert 'Path.of("evals/datasets/billing_flows.yaml")' in java_src
+    assert 'System.getProperty("runJudge", "false")' in java_src
+    assert "[evoloop] runJudge=true" in java_src
+    assert "LlmJudgeEvaluators.runAll(run, flowCase)" in java_src
 
     cfg = yaml.safe_load((tmp_path / ".evoloop/config.yaml").read_text(encoding="utf-8"))
     assert cfg["project"]["stack"] == "java"
@@ -359,6 +363,7 @@ def test_scaffold_java_stack_persists_gradle_config(tmp_path: Path):
     assert cfg["project"]["report_format"] == "junit-xml"
     assert cfg["commands"]["offline_test"] == "./gradlew test"
     assert cfg["paths"]["junit_reports_dir"] == "build/test-results/test"
+    assert "src/test/java/com/acme/billing/evals/LlmJudgeEvaluators.java" in cfg["governance"]["evaluator_paths"]
 
 
 def test_parsed_report_schema_and_junit_formatter(tmp_path: Path):
@@ -1152,4 +1157,283 @@ def test_constitution_templates_agentic_structure_and_parity():
         .replace("__DOMAIN__", "<domain>")
     )
     assert normalized_new == const_tmpl
+
+
+def test_java_llm_judge_scaffolding_scope_guard_and_runtime(tmp_path: Path):
+    """Verify LlmJudgeEvaluators across all 4 Java frameworks, scope guards, and live JVM execution."""
+    for fw in ("custom", "spring-ai", "langchain4j", "micronaut"):
+        for build_tool in ("maven", "gradle"):
+            proj = tmp_path / f"orders-{fw}-{build_tool}"
+            scaffold_agent_mod.scaffold_agent(
+                proj,
+                project_name=f"orders-{fw}",
+                domain="orders",
+                stack="java",
+                build_tool=build_tool,
+                framework=fw,
+                java_package="com.acme.orders",
+                tools="get_order,cancel_order",
+            )
+            judge_file = proj / "src/test/java/com/acme/orders/evals/LlmJudgeEvaluators.java"
+            eval_test = proj / "src/test/java/com/acme/orders/evals/AgenticFlowEvalTest.java"
+            assert judge_file.is_file(), f"{fw}/{build_tool} missing LlmJudgeEvaluators.java"
+            judge_text = judge_file.read_text(encoding="utf-8")
+            assert "__DOMAIN" not in judge_text and "__JAVA_PACKAGE__" not in judge_text
+            assert "EVAL_JUDGE_BASE_URL" in judge_text
+            assert "evaluateTrajectoryQuality" in judge_text
+            assert "evaluateResponseQuality" in judge_text
+
+            eval_test_text = eval_test.read_text(encoding="utf-8")
+            assert 'System.getProperty("runJudge", "false")' in eval_test_text
+            assert "[evoloop] runJudge=true" in eval_test_text
+            assert "LlmJudgeEvaluators.runAll(run, flowCase)" in eval_test_text
+            assert "tc.result()" in eval_test_text
+
+            readme_text = (proj / "README.md").read_text(encoding="utf-8")
+            assert "LlmJudgeEvaluators" in readme_text
+
+            cfg = yaml.safe_load((proj / ".evoloop" / "config.yaml").read_text(encoding="utf-8"))
+            judge_rel = "src/test/java/com/acme/orders/evals/LlmJudgeEvaluators.java"
+            assert judge_rel in cfg["governance"]["evaluator_paths"]
+
+            # Tool result capture exists in every framework runtime
+            if fw == "custom":
+                runner_text = (proj / "src/main/java/com/acme/orders/OpenAiCompatibleRunner.java").read_text(
+                    encoding="utf-8"
+                )
+                assert "new TurnOutcome.ToolInvocation(tc.name(), args, result)" in runner_text
+            elif fw == "spring-ai":
+                tools_text = (proj / "src/main/java/com/acme/orders/OrdersTools.java").read_text(encoding="utf-8")
+                assert "output)" in tools_text and "recorder.add(new TurnOutcome.ToolInvocation(" in tools_text
+            else:
+                agent_text = (proj / "src/main/java/com/acme/orders/OrdersAgent.java").read_text(encoding="utf-8")
+                assert "exec.result()" in agent_text
+
+    # Governance scope guard must block unauthorized edits to LlmJudgeEvaluators.java
+    sample_cfg = yaml.safe_load((tmp_path / "orders-custom-maven/.evoloop/config.yaml").read_text(encoding="utf-8"))
+    blocked = scope_mod.check_scope(
+        ["src/test/java/com/acme/orders/evals/LlmJudgeEvaluators.java"],
+        config=sample_cfg,
+        evolve_lock_active=True,
+    )
+    assert blocked["allowed"] is False
+    assert blocked["blocked_evaluators"] == ["src/test/java/com/acme/orders/evals/LlmJudgeEvaluators.java"]
+
+    allowed = scope_mod.check_scope(
+        ["src/test/java/com/acme/orders/evals/LlmJudgeEvaluators.java"],
+        config=sample_cfg,
+        evolve_lock_active=True,
+        allow_evaluator_edits=True,
+    )
+    assert allowed["allowed"] is True
+
+    # Compile and execute LlmJudgeEvaluators + FlowRunResult + DeterministicEvaluators + custom runtime on JDK
+    javac_bin = shutil.which("javac")
+    java_bin = shutil.which("java")
+    if javac_bin and java_bin:
+        custom_proj = tmp_path / "orders-custom-maven"
+        driver = custom_proj / "src/test/java/com/acme/orders/evals/JudgeSmokeDriver.java"
+        driver.write_text(
+            """package com.acme.orders.evals;
+
+import com.acme.orders.ConversationMemory;
+import com.acme.orders.DefaultOrdersClient;
+import com.acme.orders.OrdersAgent;
+import com.acme.orders.TurnOutcome;
+import com.acme.orders.evals.FlowRunResult.DomainToolCall;
+import com.acme.orders.evals.FlowRunResult.EvalOutcome;
+import com.acme.orders.evals.FlowRunResult.TurnResult;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class JudgeSmokeDriver {
+    public static void main(String[] args) {
+        AtomicInteger step = new AtomicInteger(0);
+        OrdersAgent agent = new OrdersAgent(
+                new DefaultOrdersClient(),
+                new ConversationMemory.InMemory(),
+                "http://localhost:8080/v1",
+                "local-model",
+                "not-needed",
+                req -> {
+                    if (step.getAndIncrement() == 0) {
+                        return "{\\"choices\\":[{\\"message\\":{\\"role\\":\\"assistant\\",\\"content\\":null,"
+                                + "\\"tool_calls\\":[{\\"id\\":\\"tc_1\\",\\"type\\":\\"function\\","
+                                + "\\"function\\":{\\"name\\":\\"get_order\\",\\"arguments\\":\\"{\\\\\\"query\\\\\\":\\\\\\"ORD-77\\\\\\"}\\"}}]}}]}";
+                    }
+                    return "{\\"choices\\":[{\\"message\\":{\\"role\\":\\"assistant\\",\\"content\\":\\"Order ORD-77 status is ok.\\"}}]}";
+                });
+
+        TurnOutcome turnOut = agent.runTurn("t1", "Check ORD-77");
+        if (turnOut.toolCalls().size() != 1 || turnOut.toolCalls().get(0).result() == null
+                || !turnOut.toolCalls().get(0).result().contains("ORD-77")) {
+            throw new AssertionError("Expected tool result in TurnOutcome: " + turnOut);
+        }
+
+        DomainToolCall tc = new DomainToolCall(
+                turnOut.toolCalls().get(0).name(),
+                turnOut.toolCalls().get(0).args(),
+                0,
+                turnOut.toolCalls().get(0).result());
+        FlowRunResult run = new FlowRunResult(
+                "order_check",
+                List.of(new TurnResult(0, "Check ORD-77", List.of(tc), turnOut.finalResponse(), 0.05)),
+                List.of(tc),
+                turnOut.finalResponse(),
+                0.05,
+                false);
+        Map<String, Object> flowCase = Map.of(
+                "id", "order_check",
+                "rubric_criteria", "Call get_order for ORD-77 and report status clearly.");
+
+        String trajJson = LlmJudgeEvaluators.formatTrajectory(run);
+        if (!trajJson.contains("\\"turn\\":1") || !trajJson.contains("stub get_order result for ORD-77")) {
+            throw new AssertionError("Trajectory missing turn or tool result: " + trajJson);
+        }
+
+        // 1. Passing fenced JSON verdict via OpenAiJudgeClient transport
+        LlmJudgeEvaluators.JudgeClient okClient = new LlmJudgeEvaluators.OpenAiJudgeClient(
+                "http://localhost:8080/v1/",
+                "judge-model",
+                "secret",
+                req -> {
+                    if (!req.contains("\\"model\\":\\"judge-model\\"") || !req.contains("ORD-77")) {
+                        throw new AssertionError("Unexpected judge request payload: " + req);
+                    }
+                    return "{\\"choices\\":[{\\"message\\":{\\"content\\":\\"```json\\\\n{\\\\\\"explanation\\\\\\":\\\\\\"Accurate and concise.\\\\\\",\\\\\\"label\\\\\\":\\\\\\"pass\\\\\\"}\\\\n```\\"}}]}";
+                });
+        List<EvalOutcome> okOutcomes = LlmJudgeEvaluators.runAll(run, flowCase, okClient);
+        if (okOutcomes.size() != 2 || !okOutcomes.get(0).passed() || !okOutcomes.get(1).passed()
+                || okOutcomes.get(0).score() != 1.0 || !"trajectory_quality".equals(okOutcomes.get(0).name())
+                || !"response_quality".equals(okOutcomes.get(1).name())) {
+            throw new AssertionError("Expected passing judge outcomes: " + okOutcomes);
+        }
+
+        // 2. Failing verdict preserves explanation
+        EvalOutcome failOut = LlmJudgeEvaluators.evaluateTrajectoryQuality(
+                run, flowCase, p -> "{\\"label\\":\\"fail\\",\\"explanation\\":\\"Skipped verification.\\"}");
+        if (failOut.passed() || failOut.score() != 0.0 || !"Skipped verification.".equals(failOut.reason())) {
+            throw new AssertionError("Unexpected fail verdict: " + failOut);
+        }
+
+        // 3. Malformed JSON fails closed
+        EvalOutcome badOut = LlmJudgeEvaluators.evaluateTrajectoryQuality(run, flowCase, p -> "not valid json");
+        if (badOut.passed() || !badOut.reason().contains("malformed JSON")) {
+            throw new AssertionError("Expected malformed JSON failure: " + badOut);
+        }
+
+        // 4. Blank final response short-circuits response_quality without calling judge
+        AtomicBoolean called = new AtomicBoolean(false);
+        FlowRunResult blank = new FlowRunResult("blank", List.of(), List.of(), "   ", 0.01, false);
+        EvalOutcome blankOut = LlmJudgeEvaluators.evaluateResponseQuality(blank, flowCase, p -> {
+            called.set(true);
+            return "{\\"label\\":\\"pass\\",\\"explanation\\":\\"ok\\"}";
+        });
+        if (blankOut.passed() || called.get()) {
+            throw new AssertionError("Expected blank response short-circuit: " + blankOut);
+        }
+
+        System.out.println("JAVA_JUDGE_SMOKE_OK");
+    }
+}
+""",
+            encoding="utf-8",
+        )
+        java_sources = [
+            *[str(p) for p in sorted((custom_proj / "src/main/java").rglob("*.java"))],
+            str(custom_proj / "src/test/java/com/acme/orders/evals/FlowRunResult.java"),
+            str(custom_proj / "src/test/java/com/acme/orders/evals/AgentAdapter.java"),
+            str(custom_proj / "src/test/java/com/acme/orders/evals/DeterministicEvaluators.java"),
+            str(custom_proj / "src/test/java/com/acme/orders/evals/LlmJudgeEvaluators.java"),
+            str(driver),
+        ]
+        out_classes = custom_proj / "target" / "judge-smoke-classes"
+        out_classes.mkdir(parents=True, exist_ok=True)
+        comp = subprocess.run(
+            [javac_bin, "-d", str(out_classes), *java_sources],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert comp.returncode == 0, f"javac failed:\n{comp.stderr}"
+        run_res = subprocess.run(
+            [java_bin, "-cp", str(out_classes), "com.acme.orders.evals.JudgeSmokeDriver"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert run_res.returncode == 0, f"java judge smoke failed:\n{run_res.stderr}"
+        assert "JAVA_JUDGE_SMOKE_OK" in run_res.stdout
+
+
+def test_junit_parser_detects_judge_active_on_passing_runs_and_judge_only_failures():
+    """Verify Maven property, Gradle system-out marker, judge-only failure tracking, and --no-judge override."""
+    maven_pass_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.acme.orders.evals.AgenticFlowEvalTest" tests="2" failures="0" errors="0" skipped="0" time="9.4">
+  <properties>
+    <property name="runLiveAgent" value="true"/>
+    <property name="runJudge" value="true"/>
+  </properties>
+  <testcase classname="com.acme.orders.evals.AgenticFlowEvalTest" name="testAgenticFlow(Map)[1] happy_path_example" time="4.2"/>
+  <testcase classname="com.acme.orders.evals.AgenticFlowEvalTest" name="testAgenticFlow(Map)[2] vague_input_no_tools" time="5.2"/>
+</testsuite>
+"""
+    parsed_maven = junit_mod.parse_junit_xml_strings([maven_pass_xml])
+    assert validate_parsed_mod.validate_parsed_report(parsed_maven) == []
+    assert parsed_maven["judge_active"] is True
+    assert parsed_maven["checks_passed"] == 12
+    assert parsed_maven["checks_total"] == 12
+    assert set(parsed_maven["evaluators"]) == {
+        "trajectory_match",
+        "tool_policy",
+        "efficiency_budget",
+        "groundedness",
+        "trajectory_quality",
+        "response_quality",
+    }
+
+    gradle_pass_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.acme.orders.evals.AgenticFlowEvalTest" tests="2" failures="0" errors="0" skipped="0" time="8.1">
+  <testcase classname="com.acme.orders.evals.AgenticFlowEvalTest" name="testAgenticFlow(Map)[1] happy_path_example" time="4.0"/>
+  <testcase classname="com.acme.orders.evals.AgenticFlowEvalTest" name="testAgenticFlow(Map)[2] vague_input_no_tools" time="4.1"/>
+  <system-out><![CDATA[[evoloop] runJudge=true
+[evoloop] runJudge=true
+]]></system-out>
+</testsuite>
+"""
+    parsed_gradle = junit_mod.parse_junit_xml_strings([gradle_pass_xml])
+    assert validate_parsed_mod.validate_parsed_report(parsed_gradle) == []
+    assert parsed_gradle["judge_active"] is True
+    assert parsed_gradle["checks_passed"] == 12
+    assert parsed_gradle["checks_total"] == 12
+
+    # Explicit with_judge=False overrides XML markers
+    parsed_override = junit_mod.parse_junit_xml_strings([gradle_pass_xml], with_judge=False)
+    assert parsed_override["judge_active"] is False
+    assert parsed_override["checks_total"] == 8
+
+    # Judge-only failure detection
+    judge_only_xml = """<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.acme.orders.evals.AgenticFlowEvalTest" tests="2" failures="1" errors="0" skipped="0" time="11.0">
+  <testcase classname="com.acme.orders.evals.AgenticFlowEvalTest" name="testAgenticFlow(Map)[1] happy_path_example" time="5.5">
+    <failure message="Flow 'happy_path_example' failed 1 check(s):" type="org.opentest4j.AssertionFailedError">Flow 'happy_path_example' failed 1 check(s):
+  - [response_quality] Reply dumped raw JSON instead of a concise summary.
+Final response: {"status":"ok"}
+Domain tool calls: [DomainToolCall[name=get_order, args={query=item-1}, turnIndex=0, result=item-1: status=ok]]
+Skill loaded (SKILL.md): false</failure>
+  </testcase>
+  <testcase classname="com.acme.orders.evals.AgenticFlowEvalTest" name="testAgenticFlow(Map)[2] vague_input_no_tools" time="5.5"/>
+</testsuite>
+"""
+    parsed_judge_fail = junit_mod.parse_junit_xml_strings([judge_only_xml])
+    assert validate_parsed_mod.validate_parsed_report(parsed_judge_fail) == []
+    assert parsed_judge_fail["judge_active"] is True
+    assert parsed_judge_fail["judge_only_failures"] == ["happy_path_example"]
+    assert parsed_judge_fail["deterministic_checks_passed"] == 8
+    assert parsed_judge_fail["deterministic_checks_total"] == 8
+    assert parsed_judge_fail["checks_passed"] == 11
+    assert parsed_judge_fail["checks_total"] == 12
+    assert parsed_judge_fail["evaluators"]["response_quality"]["failed_cases"] == ["happy_path_example"]
 

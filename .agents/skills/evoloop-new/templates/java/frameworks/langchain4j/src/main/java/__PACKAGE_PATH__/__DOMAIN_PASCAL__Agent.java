@@ -108,7 +108,8 @@ __JAVA_TOOL_DISPATCH__
                 .stream()
                 .map(exec -> new TurnOutcome.ToolInvocation(
                         exec.request().name(),
-                        parseArgs(exec.request().arguments())))
+                        parseArgs(exec.request().arguments()),
+                        exec.result()))
                 .toList();
         recordTurn(threadId, userInput, finalReply);
         return new TurnOutcome(finalReply, calls, false);
