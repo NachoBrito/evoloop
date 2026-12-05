@@ -17,7 +17,7 @@ from typing import Literal, Sequence
 try:
     from . import __version__
 except ImportError:
-    __version__ = "0.2.0"
+    __version__ = "0.3.0"
 
 DEFAULT_SKILLS_SUBDIR = Path(".agents") / "skills"
 IGNORED_DIR_NAMES = frozenset({"__pycache__", ".git", ".pytest_cache"})
